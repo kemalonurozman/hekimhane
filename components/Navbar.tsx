@@ -384,7 +384,7 @@ export default function Navbar() {
 
           {/* ── Logo ─────────────────────────────────────────────────── */}
           <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
-            <HkLogoAnim size={34} autoplay={false} />
+            <HkLogoAnim size={34} />
           </Link>
 
           {/* ── Desktop nav ──────────────────────────────────────────── */}

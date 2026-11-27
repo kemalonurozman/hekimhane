@@ -245,6 +245,9 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
   // ── Kasım 2026
+  { tarih: '2026-11-27', alan: 'Tasarım', baslik: 'Üst menüdeki logo yalnız sayfa açılırken bir kez hareket ediyor', maddeler: [
+    'Logonun açılış hareketi artık sayfa ilk açıldığında bir kez oynuyor; fareyle üzerine gelince baştan tekrar etmiyor. Alt bilgi ve diğer yerlerdeki logo da üzerine gelince yeniden oynamıyor.',
+  ]},
   { tarih: '2026-11-27', alan: 'Admin', baslik: 'Aynı işletme için ikinci profil açılması engellendi', maddeler: [
     'Listede olmayan işletme için yapılan başvurular artık kontrol ediliyor: aynı kişi aynı işletme için yeniden başvurursa yeni başvuru açılmıyor, eskisi güncelleniyor; zaten yönettiği işletmeyse "panelden yönetebilirsiniz" deniyor. (Niğde\'de bir diş hekimi iki gün üst üste başvurduğu için iki ayrı profili olmuştu.)',
     'Admin onayında benzer adlı kayıt ya da başka bir başvuru varsa yeni profil açılmadan önce bir pencere çıkıyor: "Bu kayda bağla" (ikinci profil oluşmaz) ya da gerçekten farklı işletmeyse "Yine de yeni kayıt oluştur". Admin\'e gelen başvuru e-postasında da olası mükerrerler yazıyor.',

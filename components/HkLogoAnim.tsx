@@ -2,8 +2,8 @@
 
 // Hareketli Hekimhane logosu ve yükleme göstergesi (marka kimliği v1 — Hareket).
 // Giriş: sol sütun aşağıdan, sağ sütun yukarıdan yükselir → altın dalga soldan sağa
-// akar → kıvılcım → yazı işareti yerine oturur. Görünür olduğunda bir kez oynar,
-// üzerine gelince yeniden oynar. "Hareketi azalt" tercihinde sabit durur.
+// akar → kıvılcım → yazı işareti yerine oturur. Görünür olduğunda yalnız bir kez oynar;
+// üzerine gelince yeniden oynamaz (hover varsayılan kapalı). "Hareketi azalt" tercihinde sabit durur.
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { HK_LOGO, HK_RENK } from '@/components/Logo';
 
@@ -23,11 +23,11 @@ interface LogoProps {
   url?: boolean;
   /** Görünür olduğunda kendiliğinden oynasın (o ana dek gizli kalır). */
   autoplay?: boolean;
-  /** Üzerine gelince yeniden oynat. */
+  /** Üzerine gelince yeniden oynat (varsayılan kapalı — logo yalnız açılışta bir kez oynar). */
   hover?: boolean;
 }
 
-export default function HkLogoAnim({ size = 34, dark = false, layout = 'horizontal', url = false, autoplay = true, hover = true }: LogoProps) {
+export default function HkLogoAnim({ size = 34, dark = false, layout = 'horizontal', url = false, autoplay = true, hover = false }: LogoProps) {
   const id = useId().replace(/:/g, '');
   const [gizli, setGizli] = useState(autoplay);
   const sar = useRef<HTMLSpanElement>(null);
