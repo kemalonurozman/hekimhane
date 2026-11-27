@@ -153,6 +153,7 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
       { baslik: 'Koru hastaneleri birleştirme (tek seferlik)', aciklama: 'Yukarıdaki dosyadan SONRA: supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql. Osman Alper Arslan "Özel Koru Hastanesi" listesine döner, mükerrer iki kayıt kalkar. Hastanenin adını "Koru Ankara Hastanesi" yapmak isterseniz dosyanın sonundaki iki satır hazır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: 'Niğde "Dişhekimi Çetin Bender" çift profilini birleştirme (tek seferlik)', aciklama: 'supabase/tek-seferlik/2026-11-27_cetin_bender_mukerrer_birlestir.sql. İkinci profil (…-bender-2) ilkine katılır, eski adresi ilkine yönlenir, ikinci profile verilen ücretsiz Pro yeri kontenjana döner. Dosyanın sonundaki sorgu, aynı yoldan açılmış başka çift profil varsa listeler; sonucu bana iletin, onları da birleştireyim.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: 'İlçe adlarındaki bozuk yazımları düzeltme (tek seferlik)', aciklama: 'supabase/tek-seferlik/2026-11-27_ilce_yazim_duzelt.sql. Önce üstteki iki sorgu değişecek satırları listeler (ör. "Pendi̇K" → "Pendik"), sonra alttaki bölüm düzeltir. Site bu dosya olmadan da doğru çalışır (iki yazım tek sayfada toplanıyor); dosya kart ve profillerdeki ilçe yazısını düzeltir. Yayından sonra Search Console\'da site haritasını yeniden gönderin.', kim: 'siz', durum: 'sirada' },
+      { baslik: '2026-11-24_pazarlama.sql', aciklama: 'Admin → Pazarlama: gönderim kaydı, abonelikten çıkma bağlantıları ve "e-posta istemiyor" listesi. Yoksa yalnız "Kendime deneme gönder" çalışır, gerçek gönderim kapalı kalır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-11-22_kaldirma_epostalari.sql', aciklama: 'Kaldırma talebi sahiplerine gönderilen e-postaların kaydı ve "e-posta istemiyor" listesi. Yoksa "Mail gönder" penceresinde yalnız "Kendime deneme gönder" çalışır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-10-26_kaldirma_karari.sql', aciklama: 'Profil kaldırma kararı: 48 saat duraklatma, yedekli kaldırma, geri yükleme. Yoksa "Kaldır" düğmesi yedek yazamadığı için silmez.', kim: 'siz', durum: 'kontrol' },
       { baslik: '2026-10-26_yorum_onay.sql', aciklama: 'Yorumcunun e-postası ve belge isteme kayıtları.', kim: 'siz', durum: 'kontrol' },
@@ -224,6 +225,11 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
         aciklama: 'Adres kaldırma talebi için alındı; ücretsiz özellik, Pro ve Booking anlatan e-posta (elle gönderilen ve otomatik kaldırma e-postasının alt bölümü) ticari ileti sayılabilir. Ret satırı ve "e-posta istemiyor" işareti var; İYS ve aydınlatma metnine uygunluğu kontrol edilmeli.',
         kim: 'avukat', durum: 'sirada',
       },
+      {
+        baslik: 'Pazarlama e-postaları: hekimlerin alıcı türü ve İYS',
+        aciklama: 'Tanıtım e-postaları yalnız 27 Ekim 2026 sonrası onay verenlere (ve Booking bülten kutusunu işaretleyenlere) gidiyor; her e-postada tek tıkla çıkma ve gönderen bilgisi var. Hekimlerin tacir/esnaf sayılıp sayılmadığı, onay kayıtlarının İYS\'ye yüklenmesi ve hizmet e-postası sayılan şablonların (hal hatır, yorumlar, ücretsiz araçlar) gerçekten ticari ileti dışında kalıp kalmadığı kontrol edilmeli.',
+        kim: 'avukat', durum: 'sirada',
+      },
       { baslik: 'Pro sözleşme eki, veri kaynağı ve yurt dışı aktarım envanteri', kim: 'avukat', durum: 'sirada' },
     ],
   },
@@ -271,6 +277,11 @@ export const YAPILANLAR: Guncelleme[] = [
     'Panelde "Çalıştığı hastane / klinik" serbest yazı kutusu değil: hekim kayıtlı hastane ve klinikler arasında arayıp seçiyor. Seçtiği kurumun sayfasındaki hekim listesinde görünüyor; adı biraz farklı yazdığı için listeden düşme (Koru Hastanesi vakası) ve başka bir hastanenin adını yazarak onun listesine izinsiz girme artık mümkün değil.',
     'Kurum listede yoksa hekim "Bize bildirin" ile adını, ilini ve web sitesini gönderiyor. Talep admin panelindeki yeni "Kurum Talepleri" sekmesine düşüyor: benzer adlı kayıtlı kurumlar öneri olarak çıkıyor, tek tıkla eşleştiriliyor, gerekirse yeni hastane/klinik kaydı açılıyor ya da talep reddediliyor. Sonuç hekime e-postayla bildiriliyor.',
     'Koru Ankara Hastanesi\'nin aynı adreste iki kaydı olduğu ortaya çıktı (Sincan\'da da aynısı); birleştirme dosyası hazır.',
+  ]},
+  { tarih: '2026-11-24', alan: 'Admin', baslik: 'Admin panelinde Pazarlama bölümü: profil sahiplerine adlarıyla e-posta', maddeler: [
+    'Profilini sahiplenmiş doktor ve kliniklere hazır konularla e-posta: hal hatır ve bilgileri ücretsiz güncelleme yardımı, yapay zekâ asistanı (Booking), yanıt bekleyen yorumlar, HekimKart ve yorum toplama kartı, ilk üyelere ücretsiz Pro, makale yayınlama ve serbest metin. Her e-posta kişinin adı, profil adı, profil puanı ve eksik alanlarıyla kişiselleşiyor.',
+    'Liste kendiliğinden çıkıyor; istemediğiniz kişinin işaretini kaldırıyorsunuz, herhangi birinin e-postasını gideceği gibi görüyor, önce kendinize deneme gönderiyorsunuz. Siz "N kişiye gönder" deyip onaylamadan hiçbir e-posta gitmiyor; yanıtlar size geliyor.',
+    'Tanıtım e-postaları yalnız ticari e-posta onayı verenlere gidiyor; her e-postada tek tıkla abonelikten çıkma var ve çıkan kişi listede bir daha görünmüyor. Günde en fazla 60 e-posta gidiyor (randevu bildirimlerine kota kalsın diye); kalanlar ertesi gün "Kalanlara devam et" ile gidiyor.',
   ]},
   { tarih: '2026-11-23', alan: 'Site', baslik: 'Hekimlere ücretsiz görüşme sayfası ve üst menüde "Görüşme Talep Edin"', maddeler: [
     'Yeni "Ücretsiz Görüşme" sayfası: hekim ve klinikler muayenehanelerini nasıl büyütebileceklerini konuşmak için ücretsiz, yükümlülüksüz görüşme talep edebiliyor. Sayfa neden görüşmeli, neler konuşulur (görünürlük, randevu ve telefon, yorumlar ve mesajlar), dört adımda süreç, kimler için ve sık sorulan sorulardan oluşuyor.',

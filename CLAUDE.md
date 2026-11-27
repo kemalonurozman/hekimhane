@@ -1106,6 +1106,19 @@ middleware.ts → session kontrolü → /panel erişimi veya /giris yönlendirme
 
 ---
 
+## Admin → Pazarlama e-postaları (Kas 2026)
+
+Sahiplenilmiş profil sahiplerine şablonlu, kişiye özel e-posta; yönetici onaylamadan hiçbir şey gitmez. Tasarım: `docs/superpowers/specs/2026-11-24-pazarlama-epostalari-design.md`.
+
+- **Dosyalar:** `lib/pazarlama-sablonlari.ts` (şablonlar, yer tutucular, e-posta HTML'i — istemci+sunucu ortak, SAF; önizleme = giden e-posta), `lib/pazarlama-alicilar.ts` (alıcı kuralları, SAF), `lib/pazarlama.ts` (motor; yalnız `PazarlamaDepo` + `Postaci` arayüzleri), `lib/pazarlama-depo.ts` (Supabase + Resend), `app/api/admin/pazarlama`, `app/api/eposta-iptal` (GET yalnız onay sayfası, POST çıkarır), `app/admin/PazarlamaTab.tsx`. Kabuk: `lib/eposta-kabuk.ts` (`mailShell` + `esc`, saf; `lib/email.ts` yeniden dışa verir).
+- **Hal hatır eksikleri:** yalnız ekibin ücretsiz doldurabileceği kalemler (`ucretsizDuzeltilebilir`): randevu takvimi yalnız Pro'da, yorum yanıtı ve HekimKart/video/360° hiç sayılmaz.
+- **Tanıtım onayı:** `email_aboneleri` `tip='isletme'`, `aktif`, ve (`kaynak='booking'` ya da `created_at >= 2026-10-27 TR`). Eski satırlar onaysız yazıldı — bu tarihi geri çekme. Hizmet şablonları (hal hatır, yorumlar, ücretsiz araçlar) sahiplenmiş herkese gider.
+- **Metin kuralı:** şablonda yalnız kodda/sayfada var olan iddia; Booking ve makale ücretli ("ücretsiz" yazma); "öne çıkma/sıralama/daha çok hasta" yok; Pro'nun ücretsiz paragrafı `{pro_kalan}`'a bağlı. Dosya başındaki doğrulama notunu güncel tut.
+- **Gönderim:** onayda seçilenler `bekliyor` satırı olur; istemci 10'luk parçalar yollar; kişi başı Resend idempotency anahtarı `pz-<kampanya>-<alıcı>`; e-postalar arası 1,2 sn (Resend hız sınırı randevu bildirimleriyle ortak); günlük sınır `PAZARLAMA_GUNLUK_SINIR` (varsayılan 60, İstanbul günü). Kampanyalar arası: aynı şablonda başka gönderimde sırada olan kişi yeni kampanyaya girmez, yarışta önce açılan kazanır; kalıcı atlananlar `atlandi`. Ret ve gönderim kaydı okunamazsa parça gönderilmez (yalnız gerçekten olmayan tablo boş sayılır: `tabloGercektenYok`). Migration: `supabase/migrations/2026-11-24_pazarlama.sql` (yoksa yalnız deneme çalışır).
+- **Test:** `npm test` (Node yerleşik test + `tests/ts-cozumle.mjs` kancası; DB'ye dokunmaz). Yeni saf `lib/` dosyasında `enum`/`namespace` kullanma, tip importlarını `import type` yaz.
+
+---
+
 ## Hekim ↔ Kurum Bağı — listeden seçim + kurum talebi (Kas 2026)
 
 - **Sorun (Koru vakası):** hekimin kurumu yalnız serbest metindi (`doktorlar.clinic_name`), hastane/klinik kadrosu `clinic_name = kurum adı` birebir eşleşmesiyle kuruluyordu. Osman Alper Arslan (d463) panelde "Koru Ankara Hastanesi" yazınca 75 kişilik "Özel Koru Hastanesi" (h7) kadrosundan düştü, aynı adreste duran mükerrer h792 kaydında tek başına göründü. Tersi de açıktı: kayıtlı bir kurumun adını aynen yazan herkes onaysız kadroya giriyordu.

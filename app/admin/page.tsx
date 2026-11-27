@@ -10,6 +10,7 @@ import KaldirmaTab from './KaldirmaTab';
 import KurumTalepleriTab from './KurumTalepleriTab';
 import YolHaritasiTab from './YolHaritasiTab';
 import DenemeHesabiTab from './DenemeHesabiTab';
+import PazarlamaTab from './PazarlamaTab';
 import MukerrerPenceresi, { type MukerrerDurumu } from './MukerrerPenceresi';
 import type { MukerrerKarar } from '@/lib/mukerrer-isletme';
 import { C } from './tema';
@@ -52,6 +53,7 @@ const IC = {
   edit:    'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
   toggle:  'M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   flag:    'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7',
+  mail:    'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6',
   yol:     'M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7 M9 20l6-3 M9 20V7 M15 17l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4 M15 17V4 M15 4 9 7',
 };
 
@@ -178,6 +180,7 @@ const SIDEBAR_GROUPS: { title: string | null; items: { key: string; label: strin
     { key: 'eczaneler',   label: 'Eczaneler',         icon: IC.eczane  },
   ]},
   { title: 'İçerik', items: [
+    { key: 'pazarlama',   label: 'Pazarlama',         icon: IC.mail    },
     { key: 'emailler',    label: 'E-posta Listeleri', icon: IC.users   },
     { key: 'blog',        label: 'Makaleler',         icon: IC.blog    },
     { key: 'kullanici',   label: 'Kullanıcılar',      icon: IC.users   },
@@ -188,7 +191,7 @@ const SIDEBAR_GROUPS: { title: string | null; items: { key: string; label: strin
   ]},
 ];
 
-type TabKey = 'dashboard' | 'yolharitasi' | 'booking' | 'deneme' | 'claims' | 'cekim' | 'yorumlar' | 'sikayetler' | 'kaldirma' | 'kurum' | 'emailler' | 'premium' | 'klinikler' | 'hastaneler' | 'doktorlar' | 'eczaneler' | 'blog' | 'kullanici' | 'sistem' | 'geocode';
+type TabKey = 'dashboard' | 'yolharitasi' | 'pazarlama' | 'booking' | 'deneme' | 'claims' | 'cekim' | 'yorumlar' | 'sikayetler' | 'kaldirma' | 'kurum' | 'emailler' | 'premium' | 'klinikler' | 'hastaneler' | 'doktorlar' | 'eczaneler' | 'blog' | 'kullanici' | 'sistem' | 'geocode';
 
 /* ═══════════════════════════════════════════════
    DASHBOARD SEKMESİ
@@ -2845,6 +2848,7 @@ export default function AdminPage() {
         {tab === 'sikayetler' && <SikayetlerTab onChanged={loadReportCount} />}
         {tab === 'kaldirma'   && <KaldirmaTab onChanged={loadKaldirmaCount} />}
         {tab === 'kurum'      && <KurumTalepleriTab onChanged={loadKurumCount} />}
+        {tab === 'pazarlama'  && <PazarlamaTab />}
         {tab === 'emailler'   && <EmailListesiTab />}
         {tab === 'premium'    && <PremiumTab />}
         {tab === 'booking'    && <BookingTab />}
