@@ -129,12 +129,12 @@ async function buildSectionRaw(section: string): Promise<SmUrl[]> {
     const ilceMap = new Map<string, string | undefined>();
     rows.forEach(k => {
       if (!k.il) return;
-      const key = `${k.il}|${k.ilce || 'Merkez'}`;
+      const key = `${k.il}|${tr(k.ilce || 'Merkez')}`;
       ilceMap.set(key, enGec(ilceMap.get(key), tarih(k.updated_at)));
     });
     const ilce: SmUrl[] = Array.from(ilceMap.entries()).map(([key, lm]) => {
       const [il, ic] = key.split('|');
-      return { loc: `${BASE}/klinikler/${tr(il)}/${tr(ic)}`, changefreq: 'weekly', priority: 0.68, lastmod: lm };
+      return { loc: `${BASE}/klinikler/${tr(il)}/${ic}`, changefreq: 'weekly', priority: 0.68, lastmod: lm };
     });
     return [...ilce, ...detay];
   }
@@ -145,13 +145,13 @@ async function buildSectionRaw(section: string): Promise<SmUrl[]> {
     const ilTarih: Record<string, string | undefined> = {};
     const ilceTarih: Record<string, string | undefined> = {};
     rows.forEach(k => {
-      const t = tarih(k.updated_at); const key = `${k.il}|${k.ilce || 'Merkez'}`;
+      const t = tarih(k.updated_at); const key = `${k.il}|${tr(k.ilce || 'Merkez')}`;
       ilTarih[k.il] = enGec(ilTarih[k.il], t); ilceTarih[key] = enGec(ilceTarih[key], t);
     });
     const ilSpecs: Record<string, Set<string>> = {};
     const ilceSpecs: Record<string, Set<string>> = {};
     rows.forEach(k => {
-      const ic = k.ilce || 'Merkez'; const key = `${k.il}|${ic}`;
+      const key = `${k.il}|${tr(k.ilce || 'Merkez')}`;
       (k.specs || []).forEach(s => {
         const c = canonicalDentalSpec(s); if (!c) return;
         (ilSpecs[k.il] ||= new Set()).add(c);
@@ -169,7 +169,7 @@ async function buildSectionRaw(section: string): Promise<SmUrl[]> {
       for (const p of problemsFor(set)) out.push({ loc: `${BASE}/dis-tedavileri/${ilP}/${p.slug}`, changefreq: 'weekly', priority: 0.68, lastmod });
     }
     for (const [key, set] of Object.entries(ilceSpecs)) {
-      const [il, ic] = key.split('|'); const ilP = tr(il); const icP = tr(ic); const lastmod = ilceTarih[key];
+      const [il, icP] = key.split('|'); const ilP = tr(il); const lastmod = ilceTarih[key];
       for (const spec of Array.from(set)) out.push({ loc: `${BASE}/dis-tedavileri/${ilP}/${icP}/${tr(spec)}`, changefreq: 'weekly', priority: 0.66, lastmod });
       for (const t of treatmentsFor(set)) out.push({ loc: `${BASE}/dis-tedavileri/${ilP}/${icP}/${t.slug}`, changefreq: 'weekly', priority: 0.66, lastmod });
     }

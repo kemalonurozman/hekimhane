@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEMO_KULLANICI_ID, DEMO_METIN, demoYazmaKapali } from '@/lib/demo';
+import { onarilmisSlug } from '@/lib/slug-onarim';
 
 // Erişim token'ındaki kullanıcı kimliği (imza burada DOĞRULANMAZ). Yalnız deneme
 // hesabını ENGELLEMEK için kullanılır: token'la oynanırsa rotadaki getUser()
@@ -22,17 +23,28 @@ const ilceParca = (s: string) => s.toLowerCase().replace(/̇/g, '')
 
 // /klinikler|hastaneler/<il>/<ilce>[/<slug>] adreslerinde il/ilçe kanonik değilse
 // (ör. "i̇stanbul", "%c4%b0stanbul", "Kadıköy") tek adımda temiz adrese 301.
+// Eski toSlug'ın ürettiği bozuk biçimler ("pendi-k", "yeni-mahalle") de onarılır;
+// aynısı /dis-tedavileri/<il>[/<ilce>]/<uzmanlık> için (yalnız onarım).
 function ilIlceYonlendir(request: NextRequest): NextResponse | null {
   const parts = request.nextUrl.pathname.split('/');
-  // ['', 'klinikler', il, ilce] veya ['', 'klinikler', il, ilce, slug]
-  if (parts.length < 4 || parts.length > 5) return null;
-  if (parts[1] !== 'klinikler' && parts[1] !== 'hastaneler') return null;
+  const kok = parts[1];
+  let konumlar: number[];
+  if (kok === 'klinikler' || kok === 'hastaneler') {
+    // ['', 'klinikler', il, ilce] veya ['', 'klinikler', il, ilce, slug]
+    if (parts.length < 4 || parts.length > 5) return null;
+    konumlar = [2, 3];
+  } else if (kok === 'dis-tedavileri') {
+    // ['', 'dis-tedavileri', il, uzm] veya [..., il, ilce, uzm]
+    if (parts.length < 4 || parts.length > 5) return null;
+    konumlar = parts.length === 5 ? [2, 3] : [2];
+  } else return null;
   let degisti = false;
-  for (const i of [2, 3]) {
+  for (const i of konumlar) {
     let ham: string;
     try { ham = decodeURIComponent(parts[i]); } catch { return null; }
-    const temiz = ilceParca(ham);
+    let temiz = kok === 'dis-tedavileri' ? ham : ilceParca(ham);
     if (!temiz) return null;
+    temiz = onarilmisSlug(temiz) ?? temiz;
     if (temiz !== ham) degisti = true;
     parts[i] = encodeURIComponent(temiz);
   }

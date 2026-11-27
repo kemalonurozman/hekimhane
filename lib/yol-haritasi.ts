@@ -152,6 +152,7 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
       { baslik: '2026-11-27_hekim_kurum_bagi.sql', aciklama: 'Hekimleri çalıştıkları hastane/kliniğe kayıt üzerinden bağlar ve kurum taleplerini açar. Çalışınca var olan hekimler bugünkü listeleriyle aynı şekilde bağlanır; sonundaki ikinci liste elle bakılacak hekimleri gösterir. Yoksa hastane sayfaları eskisi gibi ada göre çalışır, "kurumumu bildir" kapalı kalır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: 'Koru hastaneleri birleştirme (tek seferlik)', aciklama: 'Yukarıdaki dosyadan SONRA: supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql. Osman Alper Arslan "Özel Koru Hastanesi" listesine döner, mükerrer iki kayıt kalkar. Hastanenin adını "Koru Ankara Hastanesi" yapmak isterseniz dosyanın sonundaki iki satır hazır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: 'Niğde "Dişhekimi Çetin Bender" çift profilini birleştirme (tek seferlik)', aciklama: 'supabase/tek-seferlik/2026-11-27_cetin_bender_mukerrer_birlestir.sql. İkinci profil (…-bender-2) ilkine katılır, eski adresi ilkine yönlenir, ikinci profile verilen ücretsiz Pro yeri kontenjana döner. Dosyanın sonundaki sorgu, aynı yoldan açılmış başka çift profil varsa listeler; sonucu bana iletin, onları da birleştireyim.', kim: 'siz', durum: 'sirada', oncelikli: true },
+      { baslik: 'İlçe adlarındaki bozuk yazımları düzeltme (tek seferlik)', aciklama: 'supabase/tek-seferlik/2026-11-27_ilce_yazim_duzelt.sql. Önce üstteki iki sorgu değişecek satırları listeler (ör. "Pendi̇K" → "Pendik"), sonra alttaki bölüm düzeltir. Site bu dosya olmadan da doğru çalışır (iki yazım tek sayfada toplanıyor); dosya kart ve profillerdeki ilçe yazısını düzeltir. Yayından sonra Search Console\'da site haritasını yeniden gönderin.', kim: 'siz', durum: 'sirada' },
       { baslik: '2026-11-22_kaldirma_epostalari.sql', aciklama: 'Kaldırma talebi sahiplerine gönderilen e-postaların kaydı ve "e-posta istemiyor" listesi. Yoksa "Mail gönder" penceresinde yalnız "Kendime deneme gönder" çalışır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-10-26_kaldirma_karari.sql', aciklama: 'Profil kaldırma kararı: 48 saat duraklatma, yedekli kaldırma, geri yükleme. Yoksa "Kaldır" düğmesi yedek yazamadığı için silmez.', kim: 'siz', durum: 'kontrol' },
       { baslik: '2026-10-26_yorum_onay.sql', aciklama: 'Yorumcunun e-postası ve belge isteme kayıtları.', kim: 'siz', durum: 'kontrol' },
@@ -245,6 +246,11 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
   // ── Kasım 2026
+  { tarih: '2026-11-27', alan: 'SEO', baslik: 'Aynı ilçenin iki ayrı adresi tek sayfada birleşti', maddeler: [
+    'Bazı kayıtlarda ilçe adı bozuk yazıldığı için (ör. "Pendi̇K", "Yeni̇Mahalle") Pendik ve Yenimahalle için Google\'da iki ayrı sayfa vardı; ziyaretçi ve Google iki adres arasında bölünüyordu. Artık o ilçedeki tüm klinikler tek sayfada, başlık da düzgün yazımla çıkıyor.',
+    'Eski bozuk adresler (pendi-k, yeni-mahalle ve benzerleri; diş tedavisi sayfaları ve klinik profilleri dahil) kalıcı olarak doğru adrese yönleniyor; site haritasında yalnız doğru adres var. Şehir ve ilçe seçilmiş liste adresleri de asıl ilçe sayfasını gösteriyor.',
+    'Veritabanındaki bozuk ilçe adlarını düzelten dosya hazır (Supabase\'de bir kez çalıştırılmalı).',
+  ]},
   { tarih: '2026-11-27', alan: 'Tasarım', baslik: 'Üst menüdeki logo yalnız sayfa açılırken bir kez hareket ediyor', maddeler: [
     'Logonun açılış hareketi artık sayfa ilk açıldığında bir kez oynuyor; fareyle üzerine gelince baştan tekrar etmiyor. Alt bilgi ve diğer yerlerdeki logo da üzerine gelince yeniden oynamıyor.',
   ]},

@@ -9,6 +9,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
 import type { Klinik } from '@/lib/types';
 import { toSlug } from '@/lib/helpers';
+import { gorunenAd } from '@/lib/slug-onarim';
 import { DENTAL_SPECIALTIES, synonymsForSpec, TREATMENTS, buildDentalFaq } from '@/lib/uzmanlik-data';
 import KlinikCard from '@/components/KlinikCard';
 import { DEMO_KLINIK_ID } from '@/lib/demo';
@@ -32,16 +33,17 @@ async function resolve(ilSlug: string, ilceSlug: string) {
   const il = Array.from(new Set(ilRows.map(r => r.il!).filter(Boolean))).find(x => toSlug(x) === ilSlug) || null;
   if (!il) return null;
   const ilceRows = await fetchAll<{ ilce: string | null }>(() => supabase.from('klinikler').select('ilce').neq('id', DEMO_KLINIK_ID).eq('il', il).not('ilce', 'is', null));
-  const ilce = Array.from(new Set(ilceRows.map(r => r.ilce!).filter(Boolean))).find(x => toSlug(x) === ilceSlug) || null;
-  if (!ilce) return null;
-  return { il, ilce };
+  // Aynı slug'a düşen tüm yazımlar ("Pendik", "Pendi̇K") tek sayfada toplanır.
+  const ilceler = Array.from(new Set(ilceRows.map(r => r.ilce!).filter(Boolean))).filter(x => toSlug(x) === ilceSlug);
+  if (!ilceler.length) return null;
+  return { il, ilce: gorunenAd(ilceler), ilceler };
 }
 
 async function getData(ilSlug: string, ilceSlug: string) {
   const r = await resolve(ilSlug, ilceSlug);
   if (!r) return null;
-  const { il, ilce } = r;
-  const klinikler = await fetchAll<Klinik>(() => supabase.from('klinikler').select('*').neq('id', DEMO_KLINIK_ID).eq('il', il).eq('ilce', ilce));
+  const { il, ilce, ilceler } = r;
+  const klinikler = await fetchAll<Klinik>(() => supabase.from('klinikler').select('*').neq('id', DEMO_KLINIK_ID).eq('il', il).in('ilce', ilceler));
   if (klinikler.length === 0) return null;
   const specSet = new Set<string>();
   klinikler.forEach(k => (k.specs || []).forEach(s => specSet.add(s)));

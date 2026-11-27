@@ -89,6 +89,10 @@ export async function generateMetadata(
     if (!c) noindex = true;
     else if (il && !ilce && !tip) canonical = `https://www.hekimhane.com.tr/dis-tedavileri/${toSlug(il)}/${toSlug(c)}`;
     else { qs.set('uzmanlik', c); canonical = `https://www.hekimhane.com.tr/klinikler?${qs.toString()}`; }
+  } else if (il && ilce && !tip) {
+    // ?il=&ilce= ile /klinikler/<il>/<ilce> aynı listeyi gösterir → asıl sayfa statik adres
+    // (Search Console'da "?ilce=Pendi̇K" gibi filtre adresleri dizine girmişti).
+    canonical = `https://www.hekimhane.com.tr/klinikler/${toSlug(il)}/${toSlug(ilce)}`;
   }
 
   return {

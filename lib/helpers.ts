@@ -5,10 +5,15 @@
 const TR_MAP: Record<string, string> = {
   ş: 's', Ş: 's', ı: 'i', İ: 'i', ğ: 'g', Ğ: 'g',
   ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c',
+  â: 'a', Â: 'a', î: 'i', Î: 'i', û: 'u', Û: 'u',
 };
 
+// "İ".toLowerCase() → "i" + görünmez birleşik nokta (U+0307). Bu nokta eskiden
+// tireye dönüşüyordu ("Pendi̇K" → "pendi-k"); artık silinir. Eski bozuk adresler
+// middleware'de lib/slug-onarim.ts ile 301'lenir.
 export function toSlug(text: string): string {
   return text
+    .replace(/̇/g, '')
     .split('')
     .map(c => TR_MAP[c] || c)
     .join('')

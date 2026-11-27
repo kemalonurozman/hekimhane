@@ -9,6 +9,7 @@ import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
 import type { Klinik } from '@/lib/types';
 import { toSlug } from '@/lib/helpers';
+import { gorunenAd } from '@/lib/slug-onarim';
 import { IL_KONUM } from '@/lib/il-koordinatlari';
 import {
   DENTAL_SPECIALTIES, synonymsForSpec, specFilterValues, resolveSpecOrTreatment, buildDentalFaq, TREATMENTS, DENTAL_PROBLEMS,
@@ -38,11 +39,11 @@ async function resolveIl(ilSlug: string): Promise<string | null> {
   return null;
 }
 
-async function resolveIlce(il: string, ilceSlug: string): Promise<string | null> {
+// Aynı slug'a düşen tüm yazımlar ("Pendik", "Pendi̇K") birlikte döner.
+async function resolveIlce(il: string, ilceSlug: string): Promise<{ ad: string; yazimlar: string[] } | null> {
   const rows = await fetchAll<{ ilce: string | null }>(() => supabase.from('klinikler').select('ilce').neq('id', DEMO_KLINIK_ID).eq('il', il).not('ilce', 'is', null));
-  const set = Array.from(new Set(rows.map(r => r.ilce!).filter(Boolean)));
-  for (const ilce of set) if (toSlug(ilce) === ilceSlug) return ilce;
-  return null;
+  const yazimlar = Array.from(new Set(rows.map(r => r.ilce!).filter(Boolean))).filter(x => toSlug(x) === ilceSlug);
+  return yazimlar.length ? { ad: gorunenAd(yazimlar), yazimlar } : null;
 }
 
 interface YakinKlinik { klinik: Klinik; km: number; ayniIl: boolean }
@@ -70,7 +71,7 @@ async function enYakinlar(il: string, ilce: string | null, syn: string[], limit 
   for (const k of hepsi) {
     if (!k.il) continue;
     const ayniIl = k.il === il;
-    if (ayniIl && ilce && k.ilce === ilce) continue;   // zaten kapsam içinde, boştu
+    if (ayniIl && ilce && toSlug(k.ilce || '') === toSlug(ilce)) continue;   // zaten kapsam içinde, boştu
     if (ayniIl && !ilce) continue;                     // il sayfasında olamaz (sorgu boş döndü)
     const hedef = IL_KONUM[k.il];
     const km = ayniIl ? 0 : (merkez && hedef ? mesafeKm(merkez, hedef) : 9999);
@@ -97,15 +98,17 @@ async function getData(ilSlug: string, seg: string[]) {
   if (!st) return null;
 
   let ilce: string | null = null;
+  let ilceYazimlari: string[] = [];
   if (ilceSlug) {
-    ilce = await resolveIlce(il, ilceSlug);
-    if (!ilce) return null;
+    const r = await resolveIlce(il, ilceSlug);
+    if (!r) return null;
+    ilce = r.ad; ilceYazimlari = r.yazimlar;
   }
 
   const syn = synonymsForSpec(st.spec);
   let klinikler = await fetchAll<Klinik>(() => {
     let q = supabase.from('klinikler').select('*').neq('id', DEMO_KLINIK_ID).eq('il', il).overlaps('specs', specFilterValues(syn));
-    if (ilce) q = q.eq('ilce', ilce);
+    if (ilce) q = q.in('ilce', ilceYazimlari);
     return q;
   });
 
@@ -125,7 +128,7 @@ async function getData(ilSlug: string, seg: string[]) {
     // (b) Kullanıcının bulunduğu yerdeki diş klinikleri (dürüst başlıkla)
     klinikler = await fetchAll<Klinik>(() => {
       let q = supabase.from('klinikler').select('*').neq('id', DEMO_KLINIK_ID).eq('il', il);
-      if (ilce) q = q.eq('ilce', ilce);
+      if (ilce) q = q.in('ilce', ilceYazimlari);
       return q;
     });
     // Ne yerel klinik ne de yakında etiketli klinik varsa sayfa gerçekten boş.
@@ -135,7 +138,7 @@ async function getData(ilSlug: string, seg: string[]) {
   // İç linkleme için bağlam
   const scopeRows = await fetchAll<{ specs: string[] | null }>(() => {
     let q = supabase.from('klinikler').select('specs').neq('id', DEMO_KLINIK_ID).eq('il', il).not('specs', 'is', null);
-    if (ilce) q = q.eq('ilce', ilce);
+    if (ilce) q = q.in('ilce', ilceYazimlari);
     return q;
   });
   const scopeSpecSet = new Set<string>();
