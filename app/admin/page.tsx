@@ -10,6 +10,8 @@ import KaldirmaTab from './KaldirmaTab';
 import KurumTalepleriTab from './KurumTalepleriTab';
 import YolHaritasiTab from './YolHaritasiTab';
 import DenemeHesabiTab from './DenemeHesabiTab';
+import MukerrerPenceresi, { type MukerrerDurumu } from './MukerrerPenceresi';
+import type { MukerrerKarar } from '@/lib/mukerrer-isletme';
 import { C } from './tema';
 import { LogoMark } from '@/components/Logo';
 
@@ -2464,6 +2466,8 @@ export default function AdminPage() {
   const [claims,       setClaims]       = useState<Claim[]>([]);
   const [claimsLoading,setClaimsLoading]= useState(false);
   const [actionId,     setActionId]     = useState<string | null>(null);
+  // "Yeni işletme" onayında olası mükerrer → seçim penceresi (onaylanacak bağlamla birlikte)
+  const [mukerrer,     setMukerrer]     = useState<(MukerrerDurumu & { yalnizKayit: boolean; notify: boolean }) | null>(null);
   const [toast,        setToast]        = useState('');
   const [pendingCount, setPendingCount] = useState(0);
   const [randevuPending, setRandevuPending] = useState(0);
@@ -2588,17 +2592,7 @@ export default function AdminPage() {
     // (eski onaylarda kayıt üretilmiyordu). Mail yok, bekleyen sayacı değişmez.
     if (action === 'create') {
       if (!window.confirm('Bu başvuru için listede işletme kaydı oluşturulacak ve talebe bağlanacak. Devam?')) return;
-      setActionId(id);
-      try {
-        const res = await fetch('/api/admin/claim-action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claimId: id, action: 'approve', notify: false }) });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data?.created?.id) {
-          setClaims(prev => prev.map(c => c.id === id ? { ...c, entity_id: data.created.id, entity_type: data.created.entityType || c.entity_type } : c));
-          showToast(`İşletme kaydı oluşturuldu: ${data.created.id}`);
-          if (data?.warning) setTimeout(() => window.alert(data.warning), 300);
-        } else showToast(data?.warning || data?.error || 'Kayıt oluşturulamadı');
-      } catch { showToast('Bağlantı hatası'); }
-      setActionId(null);
+      await kayitOlustur(id);
       return;
     }
     // Onaylamadan önce: bu işletmeye zaten erişimi olan biri var mı? (itiraz ya da
@@ -2619,34 +2613,81 @@ export default function AdminPage() {
     const notify = action === 'approve'
       ? window.confirm('Talep ONAYLANACAK.\n\nKullanıcıya bilgilendirme + panel giriş bilgileri (e-posta ve geçici şifre) maili gönderilsin mi?\n\nTamam = Onayla ve mail gönder\nİptal = Sadece onayla (mail gönderme)')
       : window.confirm('Talep REDDEDİLECEK.\n\nKullanıcıya bilgilendirme maili gönderilsin mi?\n\nTamam = Reddet ve mail gönder\nİptal = Sadece reddet');
+    await claimGonder(id, action, notify);
+  }
+
+  /** Olası mükerrer (409) → seçim penceresi; true dönerse istek bitmedi, pencere açıldı. */
+  function mukerrerVarsaSor(id: string, res: Response, data: any, yalnizKayit: boolean, notify: boolean): boolean {
+    if (res.status !== 409 || !Array.isArray(data?.mukerrer)) return false;
+    setMukerrer({ claimId: id, basvuru: data.basvuru || {}, adaylar: data.mukerrer, yalnizKayit, notify });
+    return true;
+  }
+
+  // Zaten onaylı "yeni işletme" talebi için listede kayıt oluştur (mail yok, sayaç değişmez)
+  async function kayitOlustur(id: string, karar?: MukerrerKarar) {
+    setActionId(id);
+    try {
+      const res = await fetch('/api/admin/claim-action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ claimId: id, action: 'approve', notify: false, mukerrerKarar: karar }) });
+      const data = await res.json().catch(() => ({}));
+      if (mukerrerVarsaSor(id, res, data, true, false)) { setActionId(null); return; }
+      if (res.ok && karar?.tur === 'bagla') {
+        setClaims(prev => prev.map(c => c.id === id ? { ...c, entity_id: karar.id, entity_type: karar.entityType } : c));
+        showToast(`Başvuru mevcut kayda bağlandı: ${karar.id}`);
+        if (data?.warning) setTimeout(() => window.alert(data.warning), 300);
+      } else if (res.ok && data?.created?.id) {
+        setClaims(prev => prev.map(c => c.id === id ? { ...c, entity_id: data.created.id, entity_type: data.created.entityType || c.entity_type } : c));
+        showToast(`İşletme kaydı oluşturuldu: ${data.created.id}`);
+        if (data?.warning) setTimeout(() => window.alert(data.warning), 300);
+      } else showToast(data?.warning || data?.error || 'Kayıt oluşturulamadı');
+    } catch { showToast('Bağlantı hatası'); }
+    setActionId(null);
+  }
+
+  async function claimGonder(id: string, action: 'approve' | 'reject', notify: boolean, karar?: MukerrerKarar) {
     setActionId(id);
     try {
       const res = await fetch('/api/admin/claim-action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ claimId: id, action, notify }),
+        body: JSON.stringify({ claimId: id, action, notify, mukerrerKarar: karar }),
       });
-      if (res.ok) {
+      if (!res.ok) {
+        const hata = await res.json().catch(() => ({}));
+        if (mukerrerVarsaSor(id, res, hata, false, notify)) { setActionId(null); return; }
+        showToast(hata?.error || 'Hata oluştu, tekrar deneyin');
+        setActionId(null);
+        return;
+      }
+      {
         const data = await res.json().catch(() => ({}));
         const newStatus = action === 'approve' ? 'approved' : 'rejected';
-        setClaims(prev => prev.map(c => c.id === id ? { ...c, status: newStatus as any, ...(data?.created?.id ? { entity_id: data.created.id, entity_type: data.created.entityType || c.entity_type } : {}) } : c));
+        const yeniBag = karar?.tur === 'bagla' ? { entity_id: karar.id, entity_type: karar.entityType }
+          : data?.created?.id ? { entity_id: data.created.id, entity_type: data.created.entityType || undefined } : {};
+        setClaims(prev => prev.map(c => c.id === id ? { ...c, status: newStatus as any, ...Object.fromEntries(Object.entries(yeniBag).filter(([, v]) => v)) } : c));
         setPendingCount(prev => Math.max(0, prev - 1));
         const mailNote = data?.mail?.sent
           ? (data.mail.accountCreated ? ' · kullanıcıya hesap + mail gönderildi' : ' · kullanıcıya mail gönderildi')
           : '';
-        const kayitNote = data?.created?.id ? ` · işletme kaydı oluşturuldu (${data.created.id})` : '';
+        const kayitNote = karar?.tur === 'bagla' ? ` · mevcut kayda bağlandı (${karar.id})`
+          : data?.created?.id ? ` · işletme kaydı oluşturuldu (${data.created.id})` : '';
         const proNote = data?.erkenUye?.verildi ? ` · ${data.erkenUye.not}` : '';
         showToast((action === 'approve' ? 'Talep onaylandı' : 'Talep reddedildi') + kayitNote + proNote + mailNote);
         // Uyarı (eksik uzmanlık / şehir, silinmiş kayıt) toast'ta kaybolmasın
         if (data?.warning) setTimeout(() => window.alert(data.warning), 300);
         await loadStats();
-      } else {
-        showToast('Hata oluştu, tekrar deneyin');
       }
     } catch {
       showToast('Bağlantı hatası');
     }
     setActionId(null);
+  }
+
+  function mukerrerSec(karar: MukerrerKarar) {
+    if (!mukerrer) return;
+    const m = mukerrer;
+    setMukerrer(null);
+    if (m.yalnizKayit) void kayitOlustur(m.claimId, karar);
+    else void claimGonder(m.claimId, 'approve', m.notify, karar);
   }
 
   function showToast(msg: string) {
@@ -2798,6 +2839,7 @@ export default function AdminPage() {
         {tab === 'dashboard'  && <DashboardTab stats={stats} onTabChange={setTab} />}
         {tab === 'yolharitasi' && <YolHaritasiTab />}
         {tab === 'claims'     && <ClaimsTab claims={claims} loading={claimsLoading} onAction={handleClaimAction} actionId={actionId} />}
+        {mukerrer && <MukerrerPenceresi durum={mukerrer} mesgul={!!actionId} onSec={mukerrerSec} onKapat={() => setMukerrer(null)} />}
         {tab === 'cekim'      && <CekimTalepleriTab />}
         {tab === 'yorumlar'   && <YorumlarTab onChanged={loadYorumCount} />}
         {tab === 'sikayetler' && <SikayetlerTab onChanged={loadReportCount} />}

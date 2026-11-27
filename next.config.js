@@ -55,6 +55,9 @@ const nextConfig = {
       // supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql)
       { source: '/hastaneler/ankara/cankaya/ankara-cankaya-koru-ankara-hastanesi', destination: '/hastaneler/ankara/cankaya/ankara-cankaya-ozel-koru-hastanesi', permanent: true },
       { source: '/hastaneler/ankara/sincan/ankara-sincan-koru-sincan-hastanesi', destination: '/hastaneler/ankara/sincan/ankara-sincan-ozel-koru-sincan-hastanesi', permanent: true },
+      // Aynı kişinin iki "yeni işletme" başvurusundan açılan mükerrer profil (k1795529715918) asıla
+      // birleştirildi (supabase/tek-seferlik/2026-11-27_cetin_bender_mukerrer_birlestir.sql)
+      { source: '/klinikler/nigde/merkez/nigde-merkez-dishekimi-cetin-bender-2', destination: '/klinikler/nigde/merkez/nigde-merkez-dishekimi-cetin-bender', permanent: true },
     ];
   },
 };

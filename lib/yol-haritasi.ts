@@ -151,6 +151,7 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
     maddeler: [
       { baslik: '2026-11-27_hekim_kurum_bagi.sql', aciklama: 'Hekimleri çalıştıkları hastane/kliniğe kayıt üzerinden bağlar ve kurum taleplerini açar. Çalışınca var olan hekimler bugünkü listeleriyle aynı şekilde bağlanır; sonundaki ikinci liste elle bakılacak hekimleri gösterir. Yoksa hastane sayfaları eskisi gibi ada göre çalışır, "kurumumu bildir" kapalı kalır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: 'Koru hastaneleri birleştirme (tek seferlik)', aciklama: 'Yukarıdaki dosyadan SONRA: supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql. Osman Alper Arslan "Özel Koru Hastanesi" listesine döner, mükerrer iki kayıt kalkar. Hastanenin adını "Koru Ankara Hastanesi" yapmak isterseniz dosyanın sonundaki iki satır hazır.', kim: 'siz', durum: 'sirada', oncelikli: true },
+      { baslik: 'Niğde "Dişhekimi Çetin Bender" çift profilini birleştirme (tek seferlik)', aciklama: 'supabase/tek-seferlik/2026-11-27_cetin_bender_mukerrer_birlestir.sql. İkinci profil (…-bender-2) ilkine katılır, eski adresi ilkine yönlenir, ikinci profile verilen ücretsiz Pro yeri kontenjana döner. Dosyanın sonundaki sorgu, aynı yoldan açılmış başka çift profil varsa listeler; sonucu bana iletin, onları da birleştireyim.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-11-22_kaldirma_epostalari.sql', aciklama: 'Kaldırma talebi sahiplerine gönderilen e-postaların kaydı ve "e-posta istemiyor" listesi. Yoksa "Mail gönder" penceresinde yalnız "Kendime deneme gönder" çalışır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-10-26_kaldirma_karari.sql', aciklama: 'Profil kaldırma kararı: 48 saat duraklatma, yedekli kaldırma, geri yükleme. Yoksa "Kaldır" düğmesi yedek yazamadığı için silmez.', kim: 'siz', durum: 'kontrol' },
       { baslik: '2026-10-26_yorum_onay.sql', aciklama: 'Yorumcunun e-postası ve belge isteme kayıtları.', kim: 'siz', durum: 'kontrol' },
@@ -230,7 +231,7 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
     baslik: 'Ürün: küçük eksikler',
     aciklama: 'Acil değil; sırası gelince tek tek.',
     maddeler: [
-      { baslik: '/katil\'de "bu işletme zaten listede mi?" kontrolü', aciklama: 'Şu an aynı işletme ikinci kez başvurup mükerrer kayıt açabiliyor.', kim: 'claude', durum: 'sirada' },
+      { baslik: '/katil\'de "bu işletme zaten listede mi?" uyarısı', aciklama: 'Mükerrer profil artık açılmıyor (aynı kişinin tekrarı birleşiyor, onayda benzer kayıt soruluyor). Kalan: başvuran yazarken "bu işletme listede olabilir — sahiplenin" önerisini formda görmesi.', kim: 'claude', durum: 'sirada' },
       { baslik: '/makale-yayinla\'daki aylık ziyaretçi sayısı yer tutucu', aciklama: 'Vercel Analytics\'ten gerçek değeri verin, sayfaya yazılsın.', kim: 'siz', durum: 'sirada' },
       { baslik: '/randevu-modulu\'ndeki "Google İşletme profili" ifadesi', aciklama: 'Google İşletme profiline randevu modülü gömülemiyor; ifade düzeltilmeli.', kim: 'claude', durum: 'sirada' },
       { baslik: 'Hastane kendi hekim listesini denetlesin', aciklama: 'Hastane profili sahiplenildiğinde sahibi "bünyemizdeki hekimler" listesini görüp yanlış eklenen hekimi bildirebilsin; sahipli hastaneye katılmak için onay şartı da düşünülebilir.', kim: 'claude', durum: 'sirada' },
@@ -244,6 +245,11 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
   // ── Kasım 2026
+  { tarih: '2026-11-27', alan: 'Admin', baslik: 'Aynı işletme için ikinci profil açılması engellendi', maddeler: [
+    'Listede olmayan işletme için yapılan başvurular artık kontrol ediliyor: aynı kişi aynı işletme için yeniden başvurursa yeni başvuru açılmıyor, eskisi güncelleniyor; zaten yönettiği işletmeyse "panelden yönetebilirsiniz" deniyor. (Niğde\'de bir diş hekimi iki gün üst üste başvurduğu için iki ayrı profili olmuştu.)',
+    'Admin onayında benzer adlı kayıt ya da başka bir başvuru varsa yeni profil açılmadan önce bir pencere çıkıyor: "Bu kayda bağla" (ikinci profil oluşmaz) ya da gerçekten farklı işletmeyse "Yine de yeni kayıt oluştur". Admin\'e gelen başvuru e-postasında da olası mükerrerler yazıyor.',
+    'Mevcut çift profil için birleştirme dosyası hazır; eski adres asıl profile yönleniyor.',
+  ]},
   { tarih: '2026-11-27', alan: 'Tasarım', baslik: 'Ana sayfa vitrininde sekme geçişi daha belirgin, iki yanda ok düğmeleri', maddeler: [
     'Ana sayfanın en üstündeki koyu vitrinde açık olan sekmenin adı (Web Sitesi, E-posta, Değerlendirmeler…) soldan sağa o sekmenin kendi rengiyle doluyor; doluş bitince sıradaki sekmeye geçiliyor. Böylece hangi bölümde olunduğu ve geçişin ne zaman olacağı görünüyor.',
     'Vitrinin sağında ve solunda önceki / sonraki ok düğmeleri var: geniş ekranda bölümün iki kenarında, telefonda ve dar ekranda sekme şeridinin iki ucunda.',

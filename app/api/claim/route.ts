@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { sendEmail, mailShell, satir, satirTel, esc } from '@/lib/email';
 import { SAHIPLIK_TABLO, epostaNormal, sahiplikDurumu } from '@/lib/sahiplik';
 import { isletmeBilgisi } from '@/lib/entity-link';
+import { basvuruBilgisi } from '@/lib/yeni-isletme';
+import { olasiMukerrerler, mukerrerOzetSatirlari } from '@/lib/mukerrer-isletme-sunucu';
 
 const TUR_ETIKET: Record<string, string> = { doktor: 'Doktor', klinik: 'Klinik', hastane: 'Hastane', eczane: 'Eczane' };
 
@@ -21,6 +23,7 @@ async function sendClaimBildirimleri(k: {
   entity_id: string; entity_name: string; entity_type: string; claimant_name: string;
   phone: string; email: string; role: string | null; isDispute: boolean;
   mevcutErisimSayisi?: number; guncelleme?: boolean;
+  mukerrerler?: string[];   // yeni işletme başvurusunda olası mükerrer kayıtlar (lib/mukerrer-isletme-sunucu.ts)
 }) {
   try {
     const tur = k.isDispute ? 'Sahiplenme İtirazı' : 'Sahiplenme Talebi';
@@ -49,7 +52,13 @@ async function sendClaimBildirimleri(k: {
       // mevcut sahiplerin adresleri itiraz edene gider. Ayrıntı admin Talepler sekmesinde.
       (k.isDispute ? satir('Profili şu an yöneten', k.mevcutErisimSayisi
         ? `${k.mevcutErisimSayisi} onaylı hesap (e-postalar admin panelinde, Talepler › detay)`
-        : 'kayıtta "sahiplenildi" işareti var, onaylı hesap yok') : '');
+        : 'kayıtta "sahiplenildi" işareti var, onaylı hesap yok') : '') +
+      (k.mukerrerler?.length
+        ? `<div style="margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#FFF7E6;border:1px solid #F5D08A;">` +
+          `<p style="margin:0 0 6px;font-size:13px;font-weight:600;color:#8A5A00;">Olası mükerrer — onaylamadan önce bakın</p>` +
+          k.mukerrerler.map(m => `<p style="margin:3px 0;font-size:13px;color:#1c1c1e;">• ${esc(m)}</p>`).join('') +
+          `<p style="margin:8px 0 0;font-size:12px;color:#6E6E73;">Onayda admin paneli bu kayıtları gösterir; mevcut kayda bağlayabilir ya da yine de yeni kayıt açabilirsiniz.</p></div>`
+        : '');
 
     // 1) Admin
     await sendEmail({
@@ -151,6 +160,50 @@ export async function POST(request: NextRequest) {
   let mevcutErisimSayisi = 0;
   let isletmeAdi = (entity_name || '').toString().slice(0, 200);
 
+  // Yeni işletme başvurusu: listede olmayan işletme için. Eskiden hiçbir kontrol yoktu —
+  // aynı kişi iki kez başvurunca iki ayrı satır, onaylanınca iki ayrı profil oluşuyordu
+  // (Niğde "Dişhekimi Çetin Bender", Kas 2026). Kurallar lib/mukerrer-isletme.ts'te.
+  let mukerrerSatirlari: string[] = [];
+  if (yeni) {
+    const b = basvuruBilgisi(role ? String(role) : null);
+    const adaylar = await olasiMukerrerler(admin, { tur: tip, ad: isletmeAdi, il: b.il, brans: b.brans, email: eposta });
+    // a) Bu e-posta adı benzeyen bir işletmeyi zaten yönetiyor → yeni başvuru gereksiz
+    const kendi = adaylar.find(a => a.kaynak === 'kendi');
+    if (kendi) {
+      return NextResponse.json({
+        error: `"${kendi.ad}" zaten bu e-posta adresiyle yönettiğiniz işletmeler arasında. Giriş yapıp panelden düzenleyebilirsiniz; farklı bir işletmeyse başvuru notunda belirtin ya da info@hekimhane.com.tr'ye yazın.`,
+        zatenErisim: true,
+      }, { status: 409 });
+    }
+    // b) Aynı kişinin aynı işletme için açık başvurusu → yeni satır açma, onu güncelle
+    const tekrar = adaylar.find(a => a.kaynak === 'basvuru' && a.email === eposta);
+    if (tekrar && tekrar.durum === 'approved') {
+      return NextResponse.json({
+        error: `"${tekrar.ad}" için başvurunuz zaten onaylandı. Giriş yapıp panelden işletmenizi görebilirsiniz; görünmüyorsa info@hekimhane.com.tr'ye yazın.`,
+        zatenErisim: true,
+      }, { status: 409 });
+    }
+    if (tekrar) {
+      const { error: guncErr } = await (admin as any).from('claim_requests').update({
+        phone: phone.trim().slice(0, 40),
+        ...(isletmeAdi ? { entity_name: isletmeAdi } : {}),
+        ...(claimant_name ? { claimant_name: String(claimant_name).slice(0, 120) } : {}),
+        ...(role ? { role: String(role).slice(0, 300) } : {}),
+      }).eq('id', tekrar.id);
+      if (guncErr) console.error('claim yeni tekrar update error:', guncErr.message);
+      await sendClaimBildirimleri({
+        entity_id: eid, entity_name: isletmeAdi, entity_type: tip,
+        claimant_name: (claimant_name || '').toString(), phone: phone.trim(), email: eposta,
+        role: role ? String(role) : null, isDispute: false, guncelleme: true,
+        mukerrerler: mukerrerOzetSatirlari(adaylar.filter(a => a.id !== tekrar.id)),
+      });
+      return NextResponse.json({ ok: true, status: 'pending', tekrar: true });
+    }
+    // c) Başkalarına ait benzer kayıt/başvuru → engellenmez (aynı adlı iki ayrı işletme olabilir),
+    //    admin bildiriminde listelenir; onayda admin paneli yeniden sorar.
+    mukerrerSatirlari = mukerrerOzetSatirlari(adaylar);
+  }
+
   if (!yeni) {
     // İşletme gerçekten var mı? (select('*'): claimed kolonu olmayan tabloda düşmesin)
     const { data: row, error: rowErr } = await (admin as any).from(SAHIPLIK_TABLO[tip])
@@ -234,6 +287,7 @@ export async function POST(request: NextRequest) {
     role: role ? String(role) : null,
     isDispute: durum === 'dispute',
     mevcutErisimSayisi,
+    mukerrerler: mukerrerSatirlari,
   });
 
   return NextResponse.json({ ok: true, id: data.id, status: durum });

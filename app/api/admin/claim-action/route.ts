@@ -9,6 +9,9 @@ import { claimedEsitle, epostaNormal } from '@/lib/sahiplik';
 import { yoneticiMi } from '@/lib/yonetici';
 import { erkenUyeProVer, erkenUyeMailBolumu, type ErkenUyeSonuc } from '@/lib/erken-uye';
 import { ERKEN_UYE_METIN } from '@/lib/erken-uye-metin';
+import { basvuruBilgisi } from '@/lib/yeni-isletme';
+import { olasiMukerrerler, MUKERRER_TABLO } from '@/lib/mukerrer-isletme-sunucu';
+import type { MukerrerKarar } from '@/lib/mukerrer-isletme';
 
 // Güçlü, okunabilir geçici şifre (harf + rakam, 12 karakter)
 function genPassword(): string {
@@ -39,8 +42,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Yetkisiz erişim' }, { status: 403 });
     }
 
-    const { claimId, action, notify } = await request.json();
-    if (!claimId || !['approve', 'reject'].includes(action)) {
+    const { claimId, action, notify, mukerrerKarar } = await request.json() as {
+      claimId?: string; action?: string; notify?: boolean; mukerrerKarar?: MukerrerKarar;
+    };
+    if (!claimId || !action || !['approve', 'reject'].includes(action)) {
       return NextResponse.json({ error: 'Geçersiz istek' }, { status: 400 });
     }
 
@@ -55,6 +60,43 @@ export async function POST(request: NextRequest) {
 
     if (fetchErr || !claim) {
       return NextResponse.json({ error: 'Talep bulunamadı' }, { status: 404 });
+    }
+
+    // 2b. "Yeni işletme" onayında mükerrer kapısı. Eskiden her onay yeni bir işletme
+    //     satırı açıyordu; aynı kişinin iki başvurusu iki profil (ve iki ücretsiz Pro)
+    //     doğurdu (Niğde "Dişhekimi Çetin Bender", Kas 2026). Artık benzer kayıt ya da
+    //     başvuru varsa HİÇBİR ŞEY DEĞİŞTİRMEDEN 409 döner; yönetici seçer:
+    //     { tur: 'bagla', id, entityType } → mevcut kayda bağla · { tur: 'yeni' } → yine de aç.
+    if (action === 'approve' && claim.entity_id === 'new') {
+      if (mukerrerKarar?.tur === 'bagla') {
+        const tablo = MUKERRER_TABLO[String(mukerrerKarar.entityType || '')];
+        const hedefId = String(mukerrerKarar.id || '').slice(0, 100);
+        if (!tablo || !hedefId) return NextResponse.json({ error: 'Bağlanacak kayıt geçersiz.' }, { status: 400 });
+        const { data: hedef } = await (admin as any).from(tablo).select('id').eq('id', hedefId).maybeSingle();
+        if (!hedef) return NextResponse.json({ error: `Bağlanacak kayıt (${hedefId}) bulunamadı.` }, { status: 404 });
+        // Koşullu güncelleme: başka bir sekmede aynı anda işlendiyse ikinci kez bağlanmaz
+        const { data: bagli, error: bagErr } = await (admin as any).from('claim_requests')
+          .update({ entity_id: hedefId, entity_type: mukerrerKarar.entityType })
+          .eq('id', claimId).eq('entity_id', 'new').select('id');
+        if (bagErr) return NextResponse.json({ error: bagErr.message }, { status: 500 });
+        if (!bagli?.length) return NextResponse.json({ error: 'Bu başvuru az önce başka bir işlemle güncellendi; listeyi yenileyin.' }, { status: 409 });
+        claim.entity_id = hedefId;
+        claim.entity_type = mukerrerKarar.entityType;
+        // Aşağıda "mevcut işletme" onayı olarak sürer (claimed, ilk kullanıcı Pro'su işletme başına bir kez)
+      } else if (mukerrerKarar?.tur !== 'yeni') {
+        const b = basvuruBilgisi(claim.role);
+        const adaylar = await olasiMukerrerler(admin, {
+          tur: claim.entity_type, ad: claim.entity_name || '', il: b.il, brans: b.brans,
+          email: claim.email, haricClaimId: claim.id,
+        });
+        if (adaylar.length) {
+          return NextResponse.json({
+            error: 'Olası mükerrer kayıt var — yeni kayıt açılmadı.',
+            mukerrer: adaylar,
+            basvuru: { ad: claim.entity_name, il: b.il, ilce: b.ilce, tur: claim.entity_type },
+          }, { status: 409 });
+        }
+      }
     }
 
     const newStatus = action === 'approve' ? 'approved' : 'rejected';
