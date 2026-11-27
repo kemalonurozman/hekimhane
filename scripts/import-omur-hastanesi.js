@@ -113,7 +113,7 @@ const anahtar = (ad, soyad) => slugla(`${ad} ${soyad}`);
     maxD += 1;
     eklenecek.push({
       id: `d${maxD}`, ad, soyad, unvan, spec,
-      il: klinik.il, ilce: klinik.ilce, clinic_name: klinik.name,
+      il: klinik.il, ilce: klinik.ilce, clinic_name: klinik.name, kurum_tipi: 'klinik', kurum_id: klinik.id, // kadro kimlikle kurulur (lib/kurum.ts)
       tel: klinik.tel || null, lat: klinik.lat ?? null, lng: klinik.lng ?? null,
       tags: [spec], verified: false, rat: 0, rev: 0, fee: 0,
       slug: tekilSlug(slugla(`${unvan} ${ad} ${soyad} ${klinik.il}`)),

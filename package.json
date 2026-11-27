@@ -8,7 +8,8 @@
     "start": "next start",
     "indexnow": "node scripts/indexnow.mjs",
     "lint": "next lint",
-    "migrate": "node scripts/migrate-to-supabase.js"
+    "migrate": "node scripts/migrate-to-supabase.js",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --import ./tests/ts-cozumle.mjs --test \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

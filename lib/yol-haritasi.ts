@@ -149,6 +149,8 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
     baslik: 'Bekleyen SQL dosyaları: Supabase SQL Editor',
     aciklama: 'Hangilerinin çalıştırıldığını buradan göremiyorum. Çalıştırdıklarınızı söyleyin, listeden çıkarayım. Çalışmayan dosyanın özelliği sitede sessizce kapalı kalır.',
     maddeler: [
+      { baslik: '2026-11-27_hekim_kurum_bagi.sql', aciklama: 'Hekimleri çalıştıkları hastane/kliniğe kayıt üzerinden bağlar ve kurum taleplerini açar. Çalışınca var olan hekimler bugünkü listeleriyle aynı şekilde bağlanır; sonundaki ikinci liste elle bakılacak hekimleri gösterir. Yoksa hastane sayfaları eskisi gibi ada göre çalışır, "kurumumu bildir" kapalı kalır.', kim: 'siz', durum: 'sirada', oncelikli: true },
+      { baslik: 'Koru hastaneleri birleştirme (tek seferlik)', aciklama: 'Yukarıdaki dosyadan SONRA: supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql. Osman Alper Arslan "Özel Koru Hastanesi" listesine döner, mükerrer iki kayıt kalkar. Hastanenin adını "Koru Ankara Hastanesi" yapmak isterseniz dosyanın sonundaki iki satır hazır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-11-22_kaldirma_epostalari.sql', aciklama: 'Kaldırma talebi sahiplerine gönderilen e-postaların kaydı ve "e-posta istemiyor" listesi. Yoksa "Mail gönder" penceresinde yalnız "Kendime deneme gönder" çalışır.', kim: 'siz', durum: 'sirada', oncelikli: true },
       { baslik: '2026-10-26_kaldirma_karari.sql', aciklama: 'Profil kaldırma kararı: 48 saat duraklatma, yedekli kaldırma, geri yükleme. Yoksa "Kaldır" düğmesi yedek yazamadığı için silmez.', kim: 'siz', durum: 'kontrol' },
       { baslik: '2026-10-26_yorum_onay.sql', aciklama: 'Yorumcunun e-postası ve belge isteme kayıtları.', kim: 'siz', durum: 'kontrol' },
@@ -231,7 +233,7 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
       { baslik: '/katil\'de "bu işletme zaten listede mi?" kontrolü', aciklama: 'Şu an aynı işletme ikinci kez başvurup mükerrer kayıt açabiliyor.', kim: 'claude', durum: 'sirada' },
       { baslik: '/makale-yayinla\'daki aylık ziyaretçi sayısı yer tutucu', aciklama: 'Vercel Analytics\'ten gerçek değeri verin, sayfaya yazılsın.', kim: 'siz', durum: 'sirada' },
       { baslik: '/randevu-modulu\'ndeki "Google İşletme profili" ifadesi', aciklama: 'Google İşletme profiline randevu modülü gömülemiyor; ifade düzeltilmeli.', kim: 'claude', durum: 'sirada' },
-      { baslik: 'Doktor–hastane bağı yalnız ad eşleşmesiyle kuruluyor', aciklama: 'İçe aktarılan listedeki hastane kodu kullanılmamış; adı farklı yazılan hekim kadroda görünmüyor.', kim: 'claude', durum: 'sirada' },
+      { baslik: 'Hastane kendi hekim listesini denetlesin', aciklama: 'Hastane profili sahiplenildiğinde sahibi "bünyemizdeki hekimler" listesini görüp yanlış eklenen hekimi bildirebilsin; sahipli hastaneye katılmak için onay şartı da düşünülebilir.', kim: 'claude', durum: 'sirada' },
       { baslik: 'Doktor etiketleri arama ve listelere girmiyor', kim: 'claude', durum: 'sirada' },
       { baslik: 'Admin giriş sayfası hâlâ koyu tema', aciklama: 'Panelle uyumlu açık temaya alınmalı.', kim: 'claude', durum: 'sirada' },
     ],
@@ -242,6 +244,11 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
   // ── Kasım 2026
+  { tarih: '2026-11-27', alan: 'Panel', baslik: 'Hekimler çalıştıkları hastaneyi artık listeden seçiyor', maddeler: [
+    'Panelde "Çalıştığı hastane / klinik" serbest yazı kutusu değil: hekim kayıtlı hastane ve klinikler arasında arayıp seçiyor. Seçtiği kurumun sayfasındaki hekim listesinde görünüyor; adı biraz farklı yazdığı için listeden düşme (Koru Hastanesi vakası) ve başka bir hastanenin adını yazarak onun listesine izinsiz girme artık mümkün değil.',
+    'Kurum listede yoksa hekim "Bize bildirin" ile adını, ilini ve web sitesini gönderiyor. Talep admin panelindeki yeni "Kurum Talepleri" sekmesine düşüyor: benzer adlı kayıtlı kurumlar öneri olarak çıkıyor, tek tıkla eşleştiriliyor, gerekirse yeni hastane/klinik kaydı açılıyor ya da talep reddediliyor. Sonuç hekime e-postayla bildiriliyor.',
+    'Koru Ankara Hastanesi\'nin aynı adreste iki kaydı olduğu ortaya çıktı (Sincan\'da da aynısı); birleştirme dosyası hazır.',
+  ]},
   { tarih: '2026-11-23', alan: 'Site', baslik: 'Hekimlere ücretsiz görüşme sayfası ve üst menüde "Görüşme Talep Edin"', maddeler: [
     'Yeni "Ücretsiz Görüşme" sayfası: hekim ve klinikler muayenehanelerini nasıl büyütebileceklerini konuşmak için ücretsiz, yükümlülüksüz görüşme talep edebiliyor. Sayfa neden görüşmeli, neler konuşulur (görünürlük, randevu ve telefon, yorumlar ve mesajlar), dört adımda süreç, kimler için ve sık sorulan sorulardan oluşuyor.',
     'Formda telefonla ya da online görüşme seçiliyor, konuşulmak istenen konular işaretleniyor. Talep size e-postayla geliyor ve admin panelindeki Booking Başvuruları sekmesinde "Ücretsiz Görüşme" etiketiyle görünüyor; başvurana da onay e-postası gidiyor.',

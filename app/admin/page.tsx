@@ -7,6 +7,7 @@ import BookingTab from './BookingTab';
 import MakalelerTab from './MakalelerTab';
 import YorumlarTab from './YorumlarTab';
 import KaldirmaTab from './KaldirmaTab';
+import KurumTalepleriTab from './KurumTalepleriTab';
 import YolHaritasiTab from './YolHaritasiTab';
 import DenemeHesabiTab from './DenemeHesabiTab';
 import { C } from './tema';
@@ -163,6 +164,7 @@ const SIDEBAR_GROUPS: { title: string | null; items: { key: string; label: strin
     { key: 'yorumlar',    label: 'Yorumlar',          icon: IC.star    },
     { key: 'sikayetler',  label: 'Şikayetler',        icon: IC.flag    },
     { key: 'kaldirma',    label: 'Kaldırma Talepleri', icon: IC.x      },
+    { key: 'kurum',       label: 'Kurum Talepleri',   icon: IC.hastane },
     { key: 'premium',     label: 'Premium Üyeler',    icon: IC.shield  },
     { key: 'booking',     label: 'Booking Başvuruları',icon: IC.users   },
     { key: 'deneme',      label: 'Deneme Hesabı',     icon: IC.doktor  },
@@ -184,7 +186,7 @@ const SIDEBAR_GROUPS: { title: string | null; items: { key: string; label: strin
   ]},
 ];
 
-type TabKey = 'dashboard' | 'yolharitasi' | 'booking' | 'deneme' | 'claims' | 'cekim' | 'yorumlar' | 'sikayetler' | 'kaldirma' | 'emailler' | 'premium' | 'klinikler' | 'hastaneler' | 'doktorlar' | 'eczaneler' | 'blog' | 'kullanici' | 'sistem' | 'geocode';
+type TabKey = 'dashboard' | 'yolharitasi' | 'booking' | 'deneme' | 'claims' | 'cekim' | 'yorumlar' | 'sikayetler' | 'kaldirma' | 'kurum' | 'emailler' | 'premium' | 'klinikler' | 'hastaneler' | 'doktorlar' | 'eczaneler' | 'blog' | 'kullanici' | 'sistem' | 'geocode';
 
 /* ═══════════════════════════════════════════════
    DASHBOARD SEKMESİ
@@ -515,7 +517,8 @@ const EDIT_FIELDS: Record<string, EditField[]> = {
     { key:'unvan',       label:'Ünvan' },
     { key:'il',          label:'İl' },
     { key:'ilce',        label:'İlçe' },
-    { key:'clinic_name', label:'Klinik/Hastane' },
+    { key:'clinic_name', label:'Klinik/Hastane (kayıtlı kurumun birebir adı)' },
+    { key:'kurum_id',    label:'Kurum kimliği (h… / k… — doluysa adın yerine bu kullanılır)' },
     { key:'tel',         label:'Telefon' },
     { key:'fee',         label:'Muayene Ücreti', type:'number' },
     { key:'okul',        label:'Mezun Olduğu Okul' },
@@ -584,6 +587,8 @@ function EditModal({ entity, entityType, onClose, onSaved }: {
       // payload (dönüştürülmüş) ile birleştir — ham form yazılırsa photos "\n"'li
       // metin, claimed 'true' string olarak listeye döner; kayıt ikinci kez
       // açıldığında fotoğraflar boş gelir ve kaydedince [] yazılırdı.
+      const d = await res.json().catch(() => ({}));
+      if (d?.uyari) window.alert(d.uyari);
       onSaved({ ...entity, ...payload });
       onClose();
     } else {
@@ -2465,6 +2470,7 @@ export default function AdminPage() {
   const [reportPending, setReportPending] = useState(0);
   const [yorumPending,  setYorumPending]  = useState(0);   // onay bekleyen + belge istenen yorumlar
   const [yolSizde, setYolSizde] = useState(0); // yol haritasında sizden beklenen iş
+  const [kurumPending, setKurumPending] = useState(0); // bekleyen kurum talepleri (hekim kurumunu listede bulamadı)
   const [kaldirmaPending, setKaldirmaPending] = useState(0); // karar bekleyen + duraklatılmış kaldırma talepleri
   const [makalePending, setMakalePending] = useState(0);
 
@@ -2492,6 +2498,15 @@ export default function AdminPage() {
       if (!res.ok) return;
       const data = await res.json();
       setKaldirmaPending((data.talepler || []).filter((t: any) => t.status === 'bekliyor' || t.status === 'duraklatildi').length);
+    } catch {}
+  }, []);
+
+  const loadKurumCount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/kurum-talepleri', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      setKurumPending((data.talepler || []).filter((t: any) => t.durum === 'bekliyor').length);
     } catch {}
   }, []);
 
@@ -2530,6 +2545,7 @@ export default function AdminPage() {
         loadReportCount();
         loadYorumCount();
         loadKaldirmaCount();
+        loadKurumCount();
         loadMakaleCount();
         loadYolCount();
       }
@@ -2740,6 +2756,7 @@ export default function AdminPage() {
                   : item.key === 'sikayetler' ? reportPending
                   : item.key === 'yorumlar' ? yorumPending
                   : item.key === 'kaldirma' ? kaldirmaPending
+                  : item.key === 'kurum' ? kurumPending
                   : item.key === 'yolharitasi' ? yolSizde
                   : item.key === 'blog' ? makalePending : 0;
                 const badgeColor = item.key === 'cekim' ? C.green : item.key === 'yolharitasi' ? C.navy : (item.key === 'sikayetler' || item.key === 'kaldirma') ? C.red : C.amber;
@@ -2785,6 +2802,7 @@ export default function AdminPage() {
         {tab === 'yorumlar'   && <YorumlarTab onChanged={loadYorumCount} />}
         {tab === 'sikayetler' && <SikayetlerTab onChanged={loadReportCount} />}
         {tab === 'kaldirma'   && <KaldirmaTab onChanged={loadKaldirmaCount} />}
+        {tab === 'kurum'      && <KurumTalepleriTab onChanged={loadKurumCount} />}
         {tab === 'emailler'   && <EmailListesiTab />}
         {tab === 'premium'    && <PremiumTab />}
         {tab === 'booking'    && <BookingTab />}

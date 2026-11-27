@@ -3,6 +3,7 @@ import { profilYayindaDegil } from '@/lib/uyum';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
+import { KURUM_TABLO, kurumHref, kurumTipiMi } from '@/lib/kurum';
 import type { Doktor, Yorum } from '@/lib/types';
 import ProfilSayfasi from '@/components/ProfilSayfasi';
 import { maskReviewName } from '@/lib/helpers';
@@ -32,9 +33,18 @@ async function getData(slug: string) {
     .eq('entity_type', 'doktor').eq('entity_id', d.id)
     .order('created_at', { ascending: false }).limit(50);
   const yorumlar = herkeseAcikYorumlar<Yorum>(rawYorumlar);
-  // Doktorun çalıştığı hastane sistemde kayıtlıysa → hastane sayfası linki
+  // Çalıştığı kurumun sayfası: kimlikle bağlıysa o kurum (lib/kurum.ts). Bağsız ad
+  // (hekimin talep ettiği, henüz onaylanmamış kurum) düz metin kalır — bağlantı verilmez.
+  // kurum_id kolonu yoksa (migration öncesi) eski ad eşleşmesi.
   let clinicHref: string | null = null;
-  if (d.clinic_name) {
+  const dk = d;
+  if ('kurum_id' in dk) {
+    if (dk.kurum_id && kurumTipiMi(dk.kurum_tipi)) {
+      const { data: kr } = await supabase.from(KURUM_TABLO[dk.kurum_tipi])
+        .select('il,ilce,slug').eq('id', dk.kurum_id).maybeSingle();
+      if (kr) clinicHref = kurumHref(dk.kurum_tipi, kr as { il: string | null; ilce: string | null; slug: string | null });
+    }
+  } else if (d.clinic_name) {
     const { data: hosp } = await supabase.from('hastaneler')
       .select('il,ilce,slug').eq('name', d.clinic_name).maybeSingle();
     const h = hosp as { il: string | null; ilce: string | null; slug: string | null } | null;

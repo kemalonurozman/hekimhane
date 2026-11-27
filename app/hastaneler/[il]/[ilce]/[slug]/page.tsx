@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
+import { kurumKadrosu } from '@/lib/kurum-sunucu';
 import { openingHoursSpec } from '@/lib/seo';
 import type { Hastane, Yorum, Doktor } from '@/lib/types';
 import ProfilSayfasi from '@/components/ProfilSayfasi';
@@ -32,11 +33,11 @@ async function getData(slug: string) {
     .eq('entity_type', 'hastane').eq('entity_id', h.id)
     .order('created_at', { ascending: false }).limit(50);
   const yorumlar = herkeseAcikYorumlar<Yorum>(rawYorumlar);
-  // Bünyedeki hekimler — doktorlar.clinic_name = hastane adı ile eşleşenler (bölüm bölüm gösterilir)
-  const { data: rawDocs } = await supabase.from('doktorlar').select('*')
-    .eq('clinic_name', h.name).limit(500);
+  // Bünyedeki hekimler — doktorlar.kurum_tipi/kurum_id ile bu hastaneye bağlananlar
+  // (lib/kurum-sunucu.ts; migration öncesi eski ad eşleşmesi). Bölüm bölüm gösterilir.
+  const rawDocs = await kurumKadrosu<Doktor>(supabase, 'hastane', h.id, h.name);
   // Kadro kartındaki "✓ Onaylı" = gerçek sahiplik; içe aktarılan `verified` sütunu değil.
-  const hospitalDoctors = await gercekOnayIsaretle((rawDocs || []) as Doktor[]);
+  const hospitalDoctors = await gercekOnayIsaretle(rawDocs);
   return { h, yorumlar, hospitalDoctors };
 }
 

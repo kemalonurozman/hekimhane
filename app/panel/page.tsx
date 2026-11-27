@@ -33,6 +33,7 @@ import { DOKTOR_BRANSLARI } from '@/lib/doktor-branslari';
 import GelistirmeEtiketleri from '@/components/yorum/GelistirmeEtiketleri';
 import YorumToplaKarti from './YorumToplaKarti';
 import ProfilFotoKarti, { type FotoDurum } from './ProfilFotoKarti';
+import KurumSecici from './KurumSecici';
 import { SecimKutusu, Segment, SecenekKartlari, AnahtarSatir, Anahtar, BolumBaslik, Grup } from './FormParcalari';
 
 const ADMIN_EMAIL = 'kemalonurozman@gmail.com';
@@ -5116,7 +5117,10 @@ function EditProfileTab({ approvedClaims, selectedClaim, onSelectClaim, isMobile
                     atıyor, yine de "başarıyla güncellendi" diyordu. Doktor profili konum olarak
                     çalıştığı kurumu gösterir (aşağıdaki "Çalıştığı klinik / hastane"). */}
                 {et==='doktor' ? (
-                  <div><label style={LBL}>Çalıştığı klinik / hastane</label><input value={String(formData.clinic_name||'')} placeholder="Özel Xyz Hastanesi" style={INP} onChange={e=>F('clinic_name',e.target.value)} onFocus={onF} onBlur={offF}/></div>
+                  <KurumSecici key={String(entityData?.id || '')} doktorId={String(selectedClaim?.entity_id || '')} il={curIl}
+                    kolonVar={!!entityData && 'kurum_id' in entityData}
+                    deger={{ clinic_name: formData.clinic_name ?? null, kurum_tipi: formData.kurum_tipi ?? null, kurum_id: formData.kurum_id ?? null }}
+                    onDegis={v => setFormData(p => ({ ...p, ...v }))}/>
                 ) : (<>
                   <div><label style={LBL}>Adres</label>
                     <input value={String(formData.adres||formData.address||'')} placeholder="Sokak, bina no, kat" style={INP}

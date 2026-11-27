@@ -101,6 +101,9 @@ export interface Doktor {
   il: string | null;
   ilce: string | null;
   clinic_name: string | null;
+  /** Çalıştığı kurumun türü ve kimliği (lib/kurum.ts). Migration öncesi alan yoktur. */
+  kurum_tipi?: string | null;
+  kurum_id?: string | null;
   rat: number;
   rev: number;
   fee: number;

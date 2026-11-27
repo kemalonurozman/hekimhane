@@ -10,6 +10,8 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { epostaListesi, epostaListesiYaz, RANDEVU_EMAIL_MAX_PRO } from '@/lib/randevu-email';
 import { yetkiliEntityIdleri } from '@/lib/erisim';
 import { normalizeSpecList } from '@/lib/uzmanlik-data';
+import { kurumAlaniKarari } from '@/lib/kurum';
+import { kurumGetir, kurumKolonuVar } from '@/lib/kurum-sunucu';
 
 // Deneme profilinde panelden değişebilen alanlar (bkz. lib/demo.ts)
 const DEMO_DUZENLENEBILIR = new Set(['specs','yabanci_diller','bio','okul','uzmanlik_kurum','deneyim_baslangic','deneyimler','sertifikalar','online','acil','calisma_saatleri','acik_24_saat','randevu_aktif','randevu_slot_dk','randevu_bloke']);
@@ -92,7 +94,7 @@ export async function POST(request: NextRequest) {
     const ALLOWED_FIELDS: Record<string, string[]> = {
       klinik:  ['name','sorumlu_hekim','type','il','ilce','adres','tel','whatsapp','website','website2','maps_url','specs','yabanci_diller','bio','okul','uzmanlik_kurum','deneyim_baslangic','deneyimler','sertifikalar','online','acil','logo','cover','photos','photo360','tour360url','video_url','instagram_url','facebook_url','linkedin_url','calisma_saatleri','acik_24_saat','randevu_email','randevu_aktif','randevu_slot_dk','randevu_bloke','lat','lng'],
       hastane: ['name','sorumlu_hekim','type','il','ilce','adres','tel','whatsapp','website','website2','maps_url','specs','yabanci_diller','docs','beds','founded','logo','cover','photos','photo360','tour360url','video_url','instagram_url','facebook_url','linkedin_url','calisma_saatleri','acik_24_saat','randevu_email','randevu_aktif','randevu_slot_dk','randevu_bloke','lat','lng'],
-      doktor:  ['ad','soyad','spec','il','ilce','clinic_name','tel','email','contact_hidden','whatsapp','website','website2','bio','okul','uzmanlik_kurum','deneyim_baslangic','deneyimler','sertifikalar','yabanci_diller','sigorta','tags','conditions','unvan','online','photo','photos','photo360','tour360url','video_url','instagram_url','facebook_url','linkedin_url','calisma_saatleri','acik_24_saat','randevu_email','randevu_aktif','randevu_slot_dk','randevu_bloke','lat','lng'],
+      doktor:  ['ad','soyad','spec','il','ilce','clinic_name','kurum_tipi','kurum_id','tel','email','contact_hidden','whatsapp','website','website2','bio','okul','uzmanlik_kurum','deneyim_baslangic','deneyimler','sertifikalar','yabanci_diller','sigorta','tags','conditions','unvan','online','photo','photos','photo360','tour360url','video_url','instagram_url','facebook_url','linkedin_url','calisma_saatleri','acik_24_saat','randevu_email','randevu_aktif','randevu_slot_dk','randevu_bloke','lat','lng'],
       eczane:  ['name','pharmacist','il','ilce','address','tel','whatsapp','chamber','yabanci_diller','logo','photos','photo360','tour360url','video_url','instagram_url','facebook_url','linkedin_url','calisma_saatleri','acik_24_saat','randevu_email','randevu_aktif','randevu_slot_dk','randevu_bloke','lat','lng'],
     };
 
@@ -118,7 +120,22 @@ export async function POST(request: NextRequest) {
     // Tanıtım Yönetmeliği: serbest metinlerde ücret/indirim/kampanya/"en iyi"/garanti/önce-sonra
     // ifadeleri yayınlanamaz (uyum belgesi md.16). Eşleşme varsa kayıt reddedilir; hangi ifade
     // olduğu söylenir. Bu alanlar panelden ayrıca editör kontrolüne de düşer (cekim_talepleri).
-    for (const alan of ['bio', 'name', 'clinic_name'] as const) {
+    // Çalıştığı kurum (lib/kurum.ts): hekim kurumu LİSTEDEN seçer → sunucu kurumu doğrular,
+    // görünen adı kurumun resmî adından yazar. Serbest metin bu yoldan değişmez (listede
+    // olmayan kurum /api/panel/kurum-talebi ile yöneticiye gider). Migration öncesi eski davranış.
+    let serbestKurumAdi = false;
+    if (entityType === 'doktor') {
+      const karar = kurumAlaniKarari(safeFields, await kurumKolonuVar(admin));
+      delete safeFields.clinic_name; delete safeFields.kurum_tipi; delete safeFields.kurum_id;
+      if (karar.tur === 'eski') { safeFields.clinic_name = karar.clinic_name; serbestKurumAdi = true; }
+      else if (karar.tur === 'temizle') Object.assign(safeFields, { clinic_name: null, kurum_tipi: null, kurum_id: null });
+      else if (karar.tur === 'bagla') {
+        const kurum = await kurumGetir(admin, karar.tip, karar.id);
+        if (!kurum) return NextResponse.json({ error: 'Seçtiğiniz kurum bulunamadı. Çalıştığınız kurumu listeden yeniden seçin.' }, { status: 400 });
+        Object.assign(safeFields, { clinic_name: kurum.ad, kurum_tipi: kurum.tip, kurum_id: kurum.id });
+      }
+    }
+    for (const alan of (serbestKurumAdi ? ['bio', 'name', 'clinic_name'] : ['bio', 'name']) as ('bio' | 'name' | 'clinic_name')[]) {
       const sorun = alan in safeFields ? yasakIfade(safeFields[alan]) : null;
       if (sorun) {
         return NextResponse.json({ error: `Profil metninde ${sorun} ifadesi yayınlanamaz (Sağlık Hizmetlerinde Tanıtım ve Bilgilendirme Yönetmeliği). Lütfen bu ifadeyi kaldırıp tekrar kaydedin.` }, { status: 400 });

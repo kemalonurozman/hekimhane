@@ -172,7 +172,7 @@ const HOSP = {
     const s = uslug(slug(`${ad} ${soyad} ${hosp.il}`));
     doktorlar.push({
       id, ad, soyad, unvan: normUnvan(r[IDX.unvan]), spec,
-      il: hosp.il, ilce: hosp.ilce, clinic_name: hosp.name,
+      il: hosp.il, ilce: hosp.ilce, clinic_name: hosp.name, kurum_tipi: 'hastane', kurum_id: hosp.id, // kadro kimlikle kurulur (lib/kurum.ts)
       tel, tags: [TAG, spec], verified: false, rat: 0, rev: 0, fee: 0,
       slug: s,
     });

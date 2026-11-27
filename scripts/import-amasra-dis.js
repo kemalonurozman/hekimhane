@@ -103,7 +103,7 @@ const HEKIMLER = [
     const s = uslug(slug(`${ad} ${soyad} ${hospital.il}`));
     doktorlar.push({
       id, ad, soyad, unvan: h.unvan, spec,
-      il: hospital.il, ilce: hospital.ilce, clinic_name: hospital.name,
+      il: hospital.il, ilce: hospital.ilce, clinic_name: hospital.name, kurum_tipi: 'hastane', kurum_id: hospital.id, // kadro kimlikle kurulur (lib/kurum.ts)
       tel: HOSPITAL.tel, tags: [TAG, spec], verified: false, rat: 0, rev: 0, fee: 0,
       slug: s,
     });

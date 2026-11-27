@@ -51,6 +51,10 @@ const nextConfig = {
       // HekimAI (eski "Çok Yakında" sayfası) → Hekimhane Booking ile aynı ürün (Eki 2026)
       { source: '/hekim-ai', destination: '/booking', permanent: true },
       { source: '/hekim-ai/:path*', destination: '/booking', permanent: true },
+      // Koru hastanelerinin mükerrer kayıtları (h792, h793) asıl kayıtlarla birleştirildi (Kas 2026,
+      // supabase/tek-seferlik/2026-11-27_koru_mukerrer_birlestir.sql)
+      { source: '/hastaneler/ankara/cankaya/ankara-cankaya-koru-ankara-hastanesi', destination: '/hastaneler/ankara/cankaya/ankara-cankaya-ozel-koru-hastanesi', permanent: true },
+      { source: '/hastaneler/ankara/sincan/ankara-sincan-koru-sincan-hastanesi', destination: '/hastaneler/ankara/sincan/ankara-sincan-ozel-koru-sincan-hastanesi', permanent: true },
     ];
   },
 };
