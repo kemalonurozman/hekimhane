@@ -868,8 +868,33 @@ a.vt-oz:hover { box-shadow: inset 0 0 0 1.5px #0E1A2C; }
 .vt-sek__sekmeler button { position: relative; flex: none; padding: 0 0 12px; border: 0; background: transparent; font: inherit; font-family: var(--font-display); font-size: clamp(18px, 2vw, 26px); font-weight: 600; letter-spacing: -0.01em; color: #4B5160; cursor: pointer; white-space: nowrap; transition: color .25s; }
 .vt-sek__sekmeler button:hover { color: #9AA1AD; }
 .vt-sek__sekmeler button.is-aktif { color: #fff; }
-.vt-sek__sekmeler button span { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; border-radius: 2px; background: var(--vt-vurgu); transform-origin: left; animation: vt-dol linear forwards; }
+.vt-sek__sekmeler button .vt-sek__cizgi { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; border-radius: 2px; background: var(--vt-vurgu); transform-origin: left; animation: vt-dol linear forwards; }
 @keyframes vt-dol { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Aktif sekmenin adı soldan sağa sekmenin rengiyle dolar (süre = sekme süresi); önündeki kenar yumuşak ve hafif ışıklı */
+.vt-sek__sekmeler button.is-aktif { color: rgba(255,255,255,.5); }
+.vt-sek__dolgu { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; color: transparent;
+  background: linear-gradient(90deg, var(--vt-vurgu) 0 46%, color-mix(in srgb, var(--vt-vurgu) 35%, #fff) 49%, transparent 54%) 100% 0 / 220% 100% no-repeat;
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--vt-vurgu) 55%, transparent));
+  animation: vt-sek-dolgu linear forwards; }
+@keyframes vt-sek-dolgu { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* Önceki / sonraki okları */
+.vt-sek__govde { position: relative; }
+.vt-sek__alt { display: flex; align-items: center; gap: 14px; }
+.vt-sek__alt > .vt-sek__sekmeler { flex: 1 1 auto; min-width: 0; }
+.vt-sek__ok { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #fff; cursor: pointer; transition: border-color .25s, background .25s, box-shadow .25s, transform .18s; }
+.vt-sek__ok:hover { border-color: var(--vt-vurgu); background: color-mix(in srgb, var(--vt-vurgu) 14%, transparent); box-shadow: 0 0 22px -4px color-mix(in srgb, var(--vt-vurgu) 60%, transparent); }
+.vt-sek__ok:active { transform: scale(.94); }
+.vt-sek__ok:focus-visible { outline: 2px solid var(--vt-vurgu); outline-offset: 3px; }
+.vt-sek__ok--kenar { position: absolute; top: 50%; z-index: 2; width: 52px; height: 52px; margin-top: -26px; display: none; }
+.vt-sek__ok--sol { left: -84px; }
+.vt-sek__ok--sag { right: -84px; }
+@media (min-width: 1400px) {
+  .vt-sek__ok--kenar { display: grid; }
+  .vt-sek__ok--serit { display: none; }
+}
+@media (max-width: 860px) { .vt-sek__ok { width: 36px; height: 36px; } .vt-sek__alt { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .vt-sek__dolgu { animation: none; background-position: 0 0; } }
 @media (max-width: 860px) {
   .vt-sek { padding-top: 48px; }
   .vt-sek__icerik { grid-template-columns: minmax(0, 1fr); gap: 20px; min-height: 0; }

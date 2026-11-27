@@ -244,6 +244,10 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
   // ── Kasım 2026
+  { tarih: '2026-11-27', alan: 'Tasarım', baslik: 'Ana sayfa vitrininde sekme geçişi daha belirgin, iki yanda ok düğmeleri', maddeler: [
+    'Ana sayfanın en üstündeki koyu vitrinde açık olan sekmenin adı (Web Sitesi, E-posta, Değerlendirmeler…) soldan sağa o sekmenin kendi rengiyle doluyor; doluş bitince sıradaki sekmeye geçiliyor. Böylece hangi bölümde olunduğu ve geçişin ne zaman olacağı görünüyor.',
+    'Vitrinin sağında ve solunda önceki / sonraki ok düğmeleri var: geniş ekranda bölümün iki kenarında, telefonda ve dar ekranda sekme şeridinin iki ucunda.',
+  ]},
   { tarih: '2026-11-27', alan: 'Panel', baslik: 'Hekimler çalıştıkları hastaneyi artık listeden seçiyor', maddeler: [
     'Panelde "Çalıştığı hastane / klinik" serbest yazı kutusu değil: hekim kayıtlı hastane ve klinikler arasında arayıp seçiyor. Seçtiği kurumun sayfasındaki hekim listesinde görünüyor; adı biraz farklı yazdığı için listeden düşme (Koru Hastanesi vakası) ve başka bir hastanenin adını yazarak onun listesine izinsiz girme artık mümkün değil.',
     'Kurum listede yoksa hekim "Bize bildirin" ile adını, ilini ve web sitesini gönderiyor. Talep admin panelindeki yeni "Kurum Talepleri" sekmesine düşüyor: benzer adlı kayıtlı kurumlar öneri olarak çıkıyor, tek tıkla eşleştiriliyor, gerekirse yeni hastane/klinik kaydı açılıyor ya da talep reddediliyor. Sonuç hekime e-postayla bildiriliyor.',
