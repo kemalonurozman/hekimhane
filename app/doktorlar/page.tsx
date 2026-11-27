@@ -13,6 +13,9 @@ import DoktorCard from '@/components/DoktorCard';
 import ListingLayout from '@/components/ListingLayout';
 import { IL_KONUM } from '@/lib/il-koordinatlari';
 import { hastalikEslesenHekimler } from '@/lib/hastalik-arama';
+import { icerikAra, sonucSatirlari, DIS_HEKIMI_SPECS } from '@/lib/icerik-arama-sunucu';
+import { aramaSorgusu, sorguBos } from '@/lib/icerik-arama';
+import { unstable_noStore as noStore } from 'next/cache';
 
 const PAGE_SIZE = 20;
 
@@ -45,7 +48,7 @@ export async function generateMetadata(
 }
 
 // Diş Hekimleri Klinikler bölümünde yer aldığı için Doktorlar'dan hariç tutulur
-const DIS_HEKIMI_SPECS = ['Diş Hekimi', 'Diş Hekimliği', 'Dişçi'];
+// (DIS_HEKIMI_SPECS tek kaynak: lib/icerik-arama-sunucu.ts)
 
 // Yabancı dil filtresi seçenekleri (doktorlar.yabanci_diller ile eşleşir)
 const DIL_SECENEKLERI = ['Türkçe', 'İngilizce', 'Fransızca', 'Arapça', 'Rusça', 'Ukraynaca', 'Azerice']
@@ -64,7 +67,27 @@ async function hastalikIdleri(filters: Record<string, string | undefined>): Prom
   } catch { return ''; }
 }
 
-async function getDoktorlar(filters: Record<string, string | undefined> & { page?: number }) {
+/**
+ * ?q= içerik araması (lib/icerik-arama-sunucu.ts): ad → uzmanlık/etiket/baktığı hastalıklar →
+ * tanıtım. İl/ilçe kelimeleri konum olur. Kartta neden listelendiği yazar.
+ */
+async function getDoktorlarArama(filters: Record<string, string | undefined> & { page?: number }) {
+  noStore();
+  const sonuclar = await icerikAra({
+    q: filters.q || '', kaynaklar: ['hekim'], il: filters.il, ilce: filters.ilce,
+    uzmanlik: filters.spec, dil: filters.dil, online: !!filters.online,
+  });
+  const from = ((filters.page || 1) - 1) * PAGE_SIZE;
+  const satirlar = await sonucSatirlari(sonuclar.slice(from, from + PAGE_SIZE));
+  const onayli = new Map((await gercekOnayIsaretle(satirlar.map(x => x.data as Doktor))).map(d => [d.id, d]));
+  return {
+    data: satirlar.map(x => ({ doktor: onayli.get(x.data.id) || (x.data as Doktor), neden: x.neden })),
+    count: sonuclar.length,
+  };
+}
+
+async function getDoktorlar(filters: Record<string, string | undefined> & { page?: number }): Promise<{ data: { doktor: Doktor; neden: string | null }[]; count: number }> {
+  if (filters.q && !sorguBos(aramaSorgusu(filters.q))) return getDoktorlarArama(filters);
   const from = ((filters.page || 1) - 1) * PAGE_SIZE;
   // Sıra: Pro → profil puanı → hasta puanı
   let query = profilSirasi(supabase.from('doktorlar').select('*', { count: 'exact' }), await puanKolonuVar(supabase))
@@ -76,11 +99,10 @@ async function getDoktorlar(filters: Record<string, string | undefined> & { page
   if (filters.spec)   query = query.eq('spec', filters.spec);
   if (filters.online) query = query.eq('online', true);
   if (filters.dil && filters.dil !== 'Türkçe')    query = query.contains('yabanci_diller', JSON.stringify([filters.dil]));   // jsonb @> ["Dil"]
-  if (filters.q)      query = query.or(`ad.ilike.%${filters.q}%,soyad.ilike.%${filters.q}%,spec.ilike.%${filters.q}%${await hastalikIdleri(filters)}`);
   const { data, count, error } = await query;
   if (error) console.error(error);
   // Karttaki "Onaylı" rozeti = gerçek sahiplik (içe aktarılan `verified` değil)
-  return { data: await gercekOnayIsaretle((data || []) as Doktor[]), count: count || 0 };
+  return { data: (await gercekOnayIsaretle((data || []) as Doktor[])).map(doktor => ({ doktor, neden: null })), count: count || 0 };
 }
 
 // Filtre sayaçları yavaş değişir → 1 saat önbellek (her istekte 100k satır çekilmez).
@@ -219,7 +241,7 @@ export default async function DoktorlarPage(
         <EmptyState href="/doktorlar" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {doktorlar.map(d => <DoktorCard key={d.id} doktor={puansiz(d)} />)}
+          {doktorlar.map(({ doktor: d, neden }) => <DoktorCard key={d.id} doktor={puansiz(d)} neden={neden} />)}
         </div>
       )}
     </ListingLayout>

@@ -7,6 +7,9 @@ import type { Hastane } from '@/lib/types';
 import HastaneCard from '@/components/HastaneCard';
 import ListingLayout from '@/components/ListingLayout';
 import { resolveKonum } from '@/lib/il-koordinatlari';
+import { unstable_noStore as noStore } from 'next/cache';
+import { icerikAra, sonucSatirlari } from '@/lib/icerik-arama-sunucu';
+import { aramaSorgusu, sorguBos } from '@/lib/icerik-arama';
 
 const PAGE_SIZE = 20;
 const TR = (s: string) => (s||'').toLowerCase().replace(/\u0307/g, '')
@@ -30,17 +33,23 @@ export async function generateMetadata(
   return { title, description: desc, alternates: { canonical }, openGraph: { title: `${title} | Hekimhane`, description: desc, url: canonical } };
 }
 
-async function getHastaneler(filters: Record<string, string | undefined> & { page?: number }) {
+async function getHastaneler(filters: Record<string, string | undefined> & { page?: number }): Promise<{ data: { hastane: Hastane; neden: string | null }[]; count: number }> {
   const from = ((filters.page || 1) - 1) * PAGE_SIZE;
+  // ?q= içerik araması: ad → bölümler (`specs`) → tanıtım → adres; il/ilçe kelimeleri konum olur
+  if (filters.q && !sorguBos(aramaSorgusu(filters.q))) {
+    noStore();
+    const sonuclar = await icerikAra({ q: filters.q, kaynaklar: ['hastane'], il: filters.il, ilce: filters.ilce, tip: filters.tip });
+    const satirlar = await sonucSatirlari(sonuclar.slice(from, from + PAGE_SIZE));
+    return { data: satirlar.map(x => ({ hastane: x.data as Hastane, neden: x.neden })), count: sonuclar.length };
+  }
   let query = supabase.from('hastaneler').select('*', { count: 'exact' })
     .order('rat', { ascending: false }).range(from, from + PAGE_SIZE - 1);
   if (filters.il)   query = query.eq('il', filters.il);
   if (filters.ilce) query = query.eq('ilce', filters.ilce);
   if (filters.tip)  query = query.eq('type', filters.tip);
-  if (filters.q)    query = query.ilike('name', `%${filters.q}%`);
   const { data, count, error } = await query;
   if (error) console.error(error);
-  return { data: (data || []) as Hastane[], count: count || 0 };
+  return { data: ((data || []) as Hastane[]).map(hastane => ({ hastane, neden: null })), count: count || 0 };
 }
 
 // Şehir sayıları — aktif tip filtresi varsa sadece o türden sayar
@@ -147,7 +156,7 @@ export default async function HastanelerPage(
         <EmptyState href="/hastaneler" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {hastaneler.map(h => <HastaneCard key={h.id} hastane={h} />)}
+          {hastaneler.map(({ hastane: h, neden }) => <HastaneCard key={h.id} hastane={h} neden={neden} />)}
         </div>
       )}
     </ListingLayout>

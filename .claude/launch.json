@@ -336,6 +336,23 @@
         "3119"
       ],
       "port": 3119
+    },
+    {
+      "name": "hekimhane-icerik-3123",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_SUPABASE_URL=http://localhost:3962",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY=sahte-anahtar",
+        "SUPABASE_SERVICE_ROLE_KEY=sahte-anahtar",
+        "RESEND_API_KEY=",
+        "npm",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3123"
+      ],
+      "port": 3123
     }
   ]
 }

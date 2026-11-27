@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Doktor } from '@/lib/types';
 import CompareButton from '@/components/CompareButton';
 import HkAvatar from '@/components/HkAvatar';
+import AramaNedeni from '@/components/AramaNedeni';
 import KurumRozeti, { kurumBul } from '@/components/KurumRozeti';
 import { puanYaz, AZ_DEGERLENDIRME_SINIRI } from '@/lib/hk';
 
@@ -16,7 +17,7 @@ const IC_ETIKET = new Set(['devlet-dis-hastanesi', 'universite-dis-hastanesi', '
  * fotoğraf veya baş harfler · unvanlı ad · branş etiketleri · meta (konum, kurum,
  * deneyim, ücret, puan + değerlendirme sayısı) · "Profili gör" + "Ara".
  */
-export default function DoktorCard({ doktor: d }: { doktor: Doktor }) {
+export default function DoktorCard({ doktor: d, neden }: { doktor: Doktor; neden?: string | null }) {
   const router = useRouter();
 
   const fullName    = `${d.ad} ${d.soyad}`.trim();
@@ -57,6 +58,8 @@ export default function DoktorCard({ doktor: d }: { doktor: Doktor }) {
             {etiketler.length > 3 && <span className="hk-tag hk-tag--muted">+{etiketler.length - 3}</span>}
           </div>
         )}
+
+        <AramaNedeni neden={neden} />
 
         <div className="hk-doctor__meta">
           {(d.il || d.ilce || d.clinic_name) && (

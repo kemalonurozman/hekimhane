@@ -12,6 +12,7 @@ import { urlParca } from '@/lib/entity-link';
 import { IL_LISTE, IL_ILCE } from '@/lib/tr-il-ilce';
 import { hastalikEslesenHekimler } from '@/lib/hastalik-arama';
 import { DEMO_KLINIK_ID } from '@/lib/demo';
+import { icerikAra } from '@/lib/icerik-arama-sunucu';
 
 // Konum tespiti için normalize (Türkçe + aksan-duyarsız)
 const norm = (s: string) => s.replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
@@ -120,18 +121,32 @@ export async function GET(req: NextRequest) {
     ? Promise.resolve([])
     : hastalikEslesenHekimler(q, { il: ilParam || undefined, ilce: ilceParam || undefined, limit: LIMIT });
 
-  const [doktorRes, hastaneRes, klinikRes, eczaneRes, hastalikRes] = await Promise.allSettled([
-    doktorQuery, hastaneQuery, klinikQuery, eczaneQuery, hastalikQuery,
+  // ── İçerik ── ("implant bartın" → hizmetlerinde/tanıtımında implant geçen Bartın klinikleri;
+  // hekimde uzmanlık/etiket/hastalık/tanıtım, hastanede bölümler/tanıtım). Ad eşleşmelerinden sonra gelir.
+  const icerikMetni = [q, ilParam, ilceParam].filter(Boolean).join(' ');
+  const icerik = (kaynak: 'klinik' | 'hekim' | 'hastane') => !ad.length
+    ? Promise.resolve([])
+    : icerikAra({ q: icerikMetni, kaynaklar: [kaynak] }).then(l => l.filter(x => x.eslesme.katman > 0).slice(0, LIMIT));
+  const klinikIcerikQuery = icerik('klinik');
+  const hekimIcerikQuery = dental ? Promise.resolve([]) : icerik('hekim');
+  const hastaneIcerikQuery = dental ? Promise.resolve([]) : icerik('hastane');
+
+  const [doktorRes, hastaneRes, klinikRes, eczaneRes, hastalikRes, klinikIcerikRes, hekimIcerikRes, hastaneIcerikRes] = await Promise.allSettled([
+    doktorQuery, hastaneQuery, klinikQuery, eczaneQuery, hastalikQuery, klinikIcerikQuery, hekimIcerikQuery, hastaneIcerikQuery,
   ]);
+  const icerikSonucu = (r: PromiseSettledResult<Awaited<ReturnType<typeof icerikAra>>>) => r.status === 'fulfilled' ? r.value : [];
 
   // Ad/branş eşleşmeleri önce, ardından hastalık eşleşmeleri (aynı hekim iki kez gelmez).
   // Hastalıkla gelenin alt satırında hangi hastalık yüzünden çıktığı yazar.
   const hastalikSatirlari = hastalikRes.status === 'fulfilled' ? hastalikRes.value : [];
   const gorulen = new Set(satirlar(doktorRes).map(d => d.slug).filter(Boolean));
-  const doktorSatirlari: any[] = [
-    ...satirlar(doktorRes),
-    ...hastalikSatirlari.filter(x => !gorulen.has(x.hekim.slug)).map(x => ({ ...x.hekim, _hastalik: x.hastalik })),
-  ].slice(0, LIMIT);
+  const hastalikEk = hastalikSatirlari.filter(x => !gorulen.has(x.hekim.slug)).map(x => ({ ...x.hekim, _hastalik: x.hastalik }));
+  hastalikEk.forEach(x => gorulen.add(x.slug));
+  // İçerikle gelen hekim: tam satır yok; indeks kaydından ad/branş/konum (unvan yok)
+  const hekimIcerikEk = icerikSonucu(hekimIcerikRes)
+    .filter(x => x.kayit.slug && !gorulen.has(x.kayit.slug))
+    .map(x => ({ ad: x.kayit.ad, soyad: '', unvan: null, spec: x.kayit.spec, il: x.kayit.il, ilce: x.kayit.ilce, slug: x.kayit.slug, _neden: x.eslesme.neden }));
+  const doktorSatirlari: any[] = [...satirlar(doktorRes), ...hastalikEk, ...hekimIcerikEk].slice(0, LIMIT);
 
   const doktorlar: SearchItem[] = doktorSatirlari.map(d => {
     const isim = `${d.ad || ''} ${d.soyad || ''}`.trim();
@@ -141,22 +156,39 @@ export async function GET(req: NextRequest) {
     return {
       ad: `${unvan}${isim}`,
       // Hastalıkla gelen hekimde neden çıktığı başta yazar (uzun satır sağdan kesilir)
-      alt: [d._hastalik ? `Baktığı: ${d._hastalik}` : '', d.spec, d.il, d.ilce].filter(Boolean).join(' · '),
+      alt: [d._hastalik ? `Baktığı: ${d._hastalik}` : '', d._neden || '', d._neden ? '' : d.spec, d.il, d.ilce].filter(Boolean).join(' · '),
       href: d.slug ? `/doktorlar/${d.slug}` : '/doktorlar',
     };
   });
 
-  const hastaneler: SearchItem[] = satirlar(hastaneRes).map(h => ({
+  const hastaneAdla: SearchItem[] = satirlar(hastaneRes).map(h => ({
     ad: h.name,
     alt: [h.type, h.il, h.ilce].filter(Boolean).join(' · '),
     href: detayUrl('hastaneler', h),
   }));
+  const hastaneHref = new Set(hastaneAdla.map(h => h.href));
+  const hastaneler: SearchItem[] = [...hastaneAdla, ...icerikSonucu(hastaneIcerikRes)
+    .map(x => ({
+      ad: x.kayit.ad,
+      alt: [x.eslesme.neden, x.kayit.il, x.kayit.ilce].filter(Boolean).join(' · '),
+      href: detayUrl('hastaneler', { il: x.kayit.il, ilce: x.kayit.ilce, slug: x.kayit.slug }),
+    }))
+    .filter(h => !hastaneHref.has(h.href))].slice(0, LIMIT);
 
-  const klinikler: SearchItem[] = satirlar(klinikRes).map(k => ({
+  // Adla gelenler önce; ardından hizmet/tanıtım eşleşmeleri, alt satırda neden çıktığıyla
+  const klinikAdla: SearchItem[] = satirlar(klinikRes).map(k => ({
     ad: k.name,
     alt: [k.il, k.ilce].filter(Boolean).join(' · '),
     href: detayUrl('klinikler', k),
   }));
+  const klinikIcerik: SearchItem[] = icerikSonucu(klinikIcerikRes)
+    .map(x => ({
+      ad: x.kayit.ad,
+      alt: [x.eslesme.neden, x.kayit.il, x.kayit.ilce].filter(Boolean).join(' · '),
+      href: detayUrl('klinikler', { il: x.kayit.il, ilce: x.kayit.ilce, slug: x.kayit.slug }),
+    }));
+  const klinikHref = new Set(klinikAdla.map(k => k.href));
+  const klinikler: SearchItem[] = [...klinikAdla, ...klinikIcerik.filter(k => !klinikHref.has(k.href))].slice(0, LIMIT);
 
   // Eczane detay rotası /eczaneler/<slug> (il/ilçe parçası yok)
   const eczaneler: SearchItem[] = satirlar(eczaneRes).map(e => ({

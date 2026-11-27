@@ -6,6 +6,7 @@ import KurumRozeti from '@/components/KurumRozeti';
 import type { Klinik } from '@/lib/types';
 import CompareButton from '@/components/CompareButton';
 import HkAvatar from '@/components/HkAvatar';
+import AramaNedeni from '@/components/AramaNedeni';
 import { puanYaz, AZ_DEGERLENDIRME_SINIRI } from '@/lib/hk';
 import { urlParca } from '@/lib/entity-link';
 
@@ -14,7 +15,7 @@ import { urlParca } from '@/lib/entity-link';
  * baş harfli avatar (veya logo) · ad · branş etiketleri (tek stil) · meta satırı
  * (konum, kurum türü, puan + değerlendirme sayısı) · "Profili gör" + "Ara".
  */
-export default function KlinikCard({ klinik: k }: { klinik: Klinik }) {
+export default function KlinikCard({ klinik: k, neden }: { klinik: Klinik; neden?: string | null }) {
   const router = useRouter();
 
   const profileUrl = k.slug
@@ -53,6 +54,8 @@ export default function KlinikCard({ klinik: k }: { klinik: Klinik }) {
             {specs.length > 3 && <span className="hk-tag hk-tag--muted">+{specs.length - 3}</span>}
           </div>
         )}
+
+        <AramaNedeni neden={neden} />
 
         <div className="hk-doctor__meta">
           {(konum || adres) && (

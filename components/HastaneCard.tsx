@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { Hastane } from '@/lib/types';
 import CompareButton from '@/components/CompareButton';
 import SafeLogo from '@/components/SafeLogo';
+import AramaNedeni from '@/components/AramaNedeni';
 
 function Stars({ rat }: { rat: number }) {
   return (
@@ -17,7 +18,7 @@ function Stars({ rat }: { rat: number }) {
   );
 }
 
-export default function HastaneCard({ hastane: h }: { hastane: Hastane }) {
+export default function HastaneCard({ hastane: h, neden }: { hastane: Hastane; neden?: string | null }) {
   const router = useRouter();
 
   const il   = (h.il   || 'turkiye').toLowerCase().replace(/\u0307/g, '').replace(/[şŞ]/g,'s').replace(/[ıİ]/g,'i').replace(/[ğĞ]/g,'g').replace(/[üÜ]/g,'u').replace(/[öÖ]/g,'o').replace(/[çÇ]/g,'c').replace(/\s+/g,'-');
@@ -301,6 +302,9 @@ export default function HastaneCard({ hastane: h }: { hastane: Hastane }) {
                 {h.specs.length > 3 && <span style={{ fontSize: '11px', color: 'var(--muted)', alignSelf: 'center' }}>+{h.specs.length - 3}</span>}
               </div>
             )}
+
+            {/* Aramada neden listelendiği ("Bölümler: Kardiyoloji" / tanıtımdan alıntı) */}
+            {neden && <div style={{ marginTop: 8 }}><AramaNedeni neden={neden} /></div>}
           </div>
         </div>
 

@@ -236,7 +236,6 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
       { baslik: '/makale-yayinla\'daki aylık ziyaretçi sayısı yer tutucu', aciklama: 'Vercel Analytics\'ten gerçek değeri verin, sayfaya yazılsın.', kim: 'siz', durum: 'sirada' },
       { baslik: '/randevu-modulu\'ndeki "Google İşletme profili" ifadesi', aciklama: 'Google İşletme profiline randevu modülü gömülemiyor; ifade düzeltilmeli.', kim: 'claude', durum: 'sirada' },
       { baslik: 'Hastane kendi hekim listesini denetlesin', aciklama: 'Hastane profili sahiplenildiğinde sahibi "bünyemizdeki hekimler" listesini görüp yanlış eklenen hekimi bildirebilsin; sahipli hastaneye katılmak için onay şartı da düşünülebilir.', kim: 'claude', durum: 'sirada' },
-      { baslik: 'Doktor etiketleri arama ve listelere girmiyor', kim: 'claude', durum: 'sirada' },
       { baslik: 'Admin giriş sayfası hâlâ koyu tema', aciklama: 'Panelle uyumlu açık temaya alınmalı.', kim: 'claude', durum: 'sirada' },
     ],
   },
@@ -258,6 +257,11 @@ export const YAPILANLAR: Guncelleme[] = [
     'Listede olmayan işletme için yapılan başvurular artık kontrol ediliyor: aynı kişi aynı işletme için yeniden başvurursa yeni başvuru açılmıyor, eskisi güncelleniyor; zaten yönettiği işletmeyse "panelden yönetebilirsiniz" deniyor. (Niğde\'de bir diş hekimi iki gün üst üste başvurduğu için iki ayrı profili olmuştu.)',
     'Admin onayında benzer adlı kayıt ya da başka bir başvuru varsa yeni profil açılmadan önce bir pencere çıkıyor: "Bu kayda bağla" (ikinci profil oluşmaz) ya da gerçekten farklı işletmeyse "Yine de yeni kayıt oluştur". Admin\'e gelen başvuru e-postasında da olası mükerrerler yazıyor.',
     'Mevcut çift profil için birleştirme dosyası hazır; eski adres asıl profile yönleniyor.',
+  ]},
+  { tarih: '2026-11-27', alan: 'Site', baslik: 'Diş klinikleri aramasında hizmetler ve tanıtım yazısı da aranıyor', maddeler: [
+    'Diş klinikleri sayfasında "implant bartın" gibi aramalar artık sonuç veriyor: kelime adda geçmese de kliniğin hizmetlerinde, hekimin uzmanlık ve baktığı hastalıklarında ya da tanıtım yazısında geçiyorsa listeleniyor. Şehir ve ilçe adı yazılırsa konum olarak kullanılıyor.',
+    'Sıra kelimenin nerede geçtiğine göre: önce adında, sonra hizmetlerinde, sonra tanıtım yazısında (en sonda adresinde) geçenler. Her kartta neden listelendiği küçük bir satırla yazıyor, örneğin "Hizmetler: İmplant Tedavisi" ya da tanıtımdan kısa bir alıntı.',
+    'Aynı arama Doktorlar ve Hastaneler sayfalarında da çalışıyor: "kardiyoloji ankara" yazınca uzmanlığında, etiketlerinde, baktığı hastalıklarda ya da tanıtımında kardiyoloji geçen Ankara\'daki hekimler; hastanelerde bölümlerinde ya da tanıtımında geçenler listeleniyor. Ana sayfadaki canlı aramada da klinik, hekim ve hastaneler adından sonra bu eşleşmelerle geliyor.',
   ]},
   { tarih: '2026-11-27', alan: 'Tasarım', baslik: 'Ana sayfa vitrininde sekme geçişi daha belirgin, iki yanda ok düğmeleri', maddeler: [
     'Ana sayfanın en üstündeki koyu vitrinde açık olan sekmenin adı (Web Sitesi, E-posta, Değerlendirmeler…) soldan sağa o sekmenin kendi rengiyle doluyor; doluş bitince sıradaki sekmeye geçiliyor. Böylece hangi bölümde olunduğu ve geçişin ne zaman olacağı görünüyor.',

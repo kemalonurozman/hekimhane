@@ -16,6 +16,8 @@ import { resolveKonum, IL_KONUM } from '@/lib/il-koordinatlari';
 import { synonymsForSpec, specFilterValues, canonicalDentalSpec, kanonikEtiket } from '@/lib/uzmanlik-data';
 import { toSlug } from '@/lib/helpers';
 import { DEMO_KLINIK_ID } from '@/lib/demo';
+import { icerikAra, sonucSatirlari, type AramaKaynagi } from '@/lib/icerik-arama-sunucu';
+import { aramaSorgusu, sorguBos } from '@/lib/icerik-arama';
 
 const PAGE_SIZE = 20;
 
@@ -25,28 +27,9 @@ const uzmanlikOverlap = (uzmanlik: string) => specFilterValues(synonymsForSpec(u
 // Kurum türü — özel=klinikler tablosu; devlet/üniversite=doktorlar tablosu (etiketle)
 const DEVLET_TAG = 'devlet-dis-hastanesi';
 const UNI_TAG = 'universite-dis-hastanesi';
-// Arama metni → kelimeler. Her kelime ayrı ayrı eşleşmeli (VE), böylece "ahmet yıl" yazınca
-// adı Ahmet, soyadı Yıl… olan hekime kadar daralır. PostgREST .or() sözdizimini bozan
-// karakterler (virgül, parantez, %, *) ayıklanır.
-function aramaKelimeleri(q?: string): string[] {
-  return (q || '').replace(/[,()%*\\"']/g, ' ').split(/\s+/).filter(Boolean).slice(0, 5);
-}
-// Kelime BAŞI eşleşmesi: "y" yazınca adında herhangi bir yerde y geçenler değil, bir kelimesi
-// y ile başlayanlar gelir ("Dt.Ahmet" gibi noktaya bitişik yazımlar için ".w" de sayılır).
-const basla = (kolon: string, w: string) => `${kolon}.ilike.${w}%,${kolon}.ilike.% ${w}%,${kolon}.ilike.%.${w}%`;
-function hekimAra(q: any, metin?: string) {
-  for (const w of aramaKelimeleri(metin)) {
-    // Branş yalnız 3+ harfte aranır — tek harf her şeyi eşleştirmesin. Kurum adı aranmaz:
-    // "Mehmet … Hastanesi"ndeki tüm hekimler "mehmet" aramasına düşüyordu.
-    const ek = w.length >= 3 ? `,spec.ilike.%${w}%` : '';
-    q = q.or(`${basla('ad', w)},${basla('soyad', w)}${ek}`);
-  }
-  return q;
-}
-function klinikAra(q: any, metin?: string) {
-  for (const w of aramaKelimeleri(metin)) q = q.or(basla('name', w));
-  return q;
-}
+// Arama (?q=) tek yerden: lib/icerik-arama-sunucu.ts → icerikAra(). Ad, hizmet/uzmanlık
+// etiketleri, tanıtım ve adres kelime başından; il/ilçe kelimeleri konum filtresi olur.
+// Aşağıdaki liste fonksiyonları yalnız aramasız açılışta çalışır.
 
 const KURUM_VALS = ['ozel', 'devlet', 'universite', 'hepsi'] as const;
 // Yabancı dil filtresi (klinikler.yabanci_diller ile eşleşir)
@@ -55,11 +38,6 @@ const KLINIK_DIL_SECENEKLERI = ['Türkçe', 'İngilizce', 'Fransızca', 'Arapça
 const TR = (s: string) => (s||'').toLowerCase().replace(/\u0307/g, '')
   .replace(/[şŞ]/g,'s').replace(/[ıİ]/g,'i').replace(/[ğĞ]/g,'g')
   .replace(/[üÜ]/g,'u').replace(/[öÖ]/g,'o').replace(/[çÇ]/g,'c').replace(/\s+/g,'-');
-
-// Türkçe-duyarlı normalize (arama eşleştirme için): İ/I/ı→i, ş→s, ğ→g, ü→u, ö→o, ç→c
-// Not: JS toLowerCase('İ') = 'i̇' (birleşik nokta) sorununu önlemek için önce harf haritası uygulanır.
-const TRMAP: Record<string, string> = { 'İ':'i','I':'i','ı':'i','Ş':'s','ş':'s','Ğ':'g','ğ':'g','Ü':'u','ü':'u','Ö':'o','ö':'o','Ç':'c','ç':'c' };
-const norm = (s = '') => s.split('').map(c => TRMAP[c] ?? c).join('').toLowerCase().replace(/̇/g, '').trim();
 
 export async function generateMetadata(
   { searchParams }: { searchParams: Record<string, string> }
@@ -126,45 +104,6 @@ async function getKlinikler(filters: KlinikFilters) {
   if (filters.uzmanlik) query = (query as any).overlaps('specs', uzmanlikOverlap(filters.uzmanlik));
   if (filters.dil && filters.dil !== 'Türkçe')      query = (query as any).contains('yabanci_diller', JSON.stringify([filters.dil]));
   if (filters.minRat)   query = query.gte('rat', filters.minRat);
-  if (filters.q) {
-    const nq = norm(filters.q);
-    // Önce il/ilçe adı olarak çöz (Türkçe-normalleştirilmiş): "izmir" → il=İzmir
-    const geo = await fetchAllRows<{ il: string | null; ilce: string | null }>(
-      () => supabase.from('klinikler').select('il,ilce').neq('id', DEMO_KLINIK_ID).not('il', 'is', null));
-    const ilByNorm = new Map<string, string>();
-    const ilceByNorm = new Map<string, string>();
-    for (const r of geo) {
-      if (r.il && !ilByNorm.has(norm(r.il))) ilByNorm.set(norm(r.il), r.il);
-      if (r.ilce && !ilceByNorm.has(norm(r.ilce))) ilceByNorm.set(norm(r.ilce), r.ilce);
-    }
-    const match = (m: Map<string, string>, key: string) =>
-      m.get(key) || (key.length >= 3 ? Array.from(m.entries()).find(([n]) => n.startsWith(key))?.[1] : undefined);
-    const geoOf = (s: string): { col: 'il' | 'ilce'; val: string } | null => {
-      const t = norm(s);
-      const gi = match(ilByNorm, t);   if (gi) return { col: 'il', val: gi };
-      const gc = match(ilceByNorm, t); if (gc) return { col: 'ilce', val: gc };
-      return null;
-    };
-    const mIl = match(ilByNorm, nq);
-    const mIlce = mIl ? undefined : match(ilceByNorm, nq);
-    if (mIl)        query = query.eq('il', mIl);
-    else if (mIlce) query = query.eq('ilce', mIlce);
-    else {
-      // İsim + konum birlikte: "şahan çanakkale" → konum = il/ilçe, name ~ isim
-      const words = filters.q.trim().split(/\s+/).filter(Boolean);
-      let split: { col: 'il' | 'ilce'; val: string; name: string } | null = null;
-      for (let i = 1; i < words.length && !split; i++) {
-        const head = words.slice(0, i).join(' ');
-        const tail = words.slice(i).join(' ');
-        const gTail = geoOf(tail); // doğal sıra "isim yer" → önce sonu dene
-        const gHead = geoOf(head);
-        if (gTail)      split = { ...gTail, name: head };
-        else if (gHead) split = { ...gHead, name: tail };
-      }
-      if (split) query = query.eq(split.col, split.val).or(`name.ilike.%${split.name}%,adres.ilike.%${split.name}%`);
-      else       query = query.or(`name.ilike.%${filters.q}%,adres.ilike.%${filters.q}%`);
-    }
-  }
   const { data, count, error } = await query;
   if (error) console.error(error);
   return { data: data || [], count: count || 0 };
@@ -243,7 +182,6 @@ async function getDoktorBucket(filters: KlinikFilters, tag: string) {
   if (filters.il)       q = q.eq('il', filters.il);
   if (filters.ilce)     q = q.eq('ilce', filters.ilce);
   if (filters.uzmanlik) q = q.eq('spec', filters.uzmanlik);
-  if (filters.q)        q = hekimAra(q, filters.q);
   const { data, count, error } = await q;
   if (error) console.error(error);
   return { data: (data || []) as Doktor[], count: count || 0 };
@@ -316,14 +254,12 @@ async function getHepsi(filters: KlinikFilters) {
     if (filters.il) q = q.eq('il', filters.il);
     if (filters.ilce) q = q.eq('ilce', filters.ilce);
     if (filters.uzmanlik) q = (q as any).overlaps('specs', uzmanlikOverlap(filters.uzmanlik));
-    if (filters.q) q = klinikAra(q, filters.q);
     return q;
   };
   const applyD = (q: any) => {
     if (filters.il) q = q.eq('il', filters.il);
     if (filters.ilce) q = q.eq('ilce', filters.ilce);
     if (filters.uzmanlik) q = q.eq('spec', filters.uzmanlik);
-    if (filters.q) q = hekimAra(q, filters.q);
     return q;
   };
   const puanli = await puanKolonuVar(supabase);
@@ -335,21 +271,11 @@ async function getHepsi(filters: KlinikFilters) {
     applyD(supabase.from('doktorlar').select('id', { count: 'exact', head: true }).contains('tags', [DEVLET_TAG])),
     applyD(supabase.from('doktorlar').select('id', { count: 'exact', head: true }).contains('tags', [UNI_TAG])),
   ]);
-  const aranan = aramaKelimeleri(filters.q).join(' ').toLocaleLowerCase('tr');
-  const adBaslar = (x: { kind: 'klinik' | 'doktor'; data: any }) => {
-    const ad = (x.kind === 'klinik' ? String(x.data.name || '') : `${x.data.ad || ''} ${x.data.soyad || ''}`).toLocaleLowerCase('tr');
-    return ad.replace(/^(uzm\.?|dr\.?|dt\.?|prof\.?|doç\.?|diş hekimi)\s*/g, '').startsWith(aranan) || ad.startsWith(aranan);
-  };
   const merged = [
     ...((kl.data || []) as Klinik[]).map(k => ({ kind: 'klinik' as const, rat: k.rat || 0, pro: k.premium ? 1 : 0, puan: Number((k as any).profil_puani) || 0, data: k })),
     ...((dv.data || []) as Doktor[]).map(d => ({ kind: 'doktor' as const, rat: d.rat || 0, pro: (d as any).premium ? 1 : 0, puan: Number((d as any).profil_puani) || 0, data: d })),
     ...((uni.data || []) as Doktor[]).map(d => ({ kind: 'doktor' as const, rat: d.rat || 0, pro: (d as any).premium ? 1 : 0, puan: Number((d as any).profil_puani) || 0, data: d })),
   ].sort((a, b) => {
-    // Arama varken en iyi eşleşme üstte: adı yazılanla başlayan kayıt, türü ne olursa olsun öne gelir
-    if (aranan) {
-      const pa = adBaslar(a), pb = adBaslar(b);
-      if (pa !== pb) return pa ? -1 : 1;
-    }
     // Profil puanı yüksek olanlar önde (puan ziyaretçiye gösterilmez). Pro sırayı ETKİLEMEZ (Eki 2026).
     if (a.puan !== b.puan) return b.puan - a.puan;
     // Özel klinikler önceliklidir → her zaman üstte; sonra devlet/üniversite hastanesi
@@ -426,9 +352,23 @@ export default async function KliniklerPage(
   const isDoc = kurumSel === 'devlet' || kurumSel === 'universite';
   const docTag = kurumSel === 'universite' ? UNI_TAG : DEVLET_TAG;
 
-  let items: { kind: 'klinik' | 'doktor'; data: any }[] = [];
+  let items: { kind: 'klinik' | 'doktor'; data: any; neden?: string | null }[] = [];
   let count = 0;
-  if (kurumSel === 'ozel') {
+  if (filters.q && !sorguBos(aramaSorgusu(filters.q))) {
+    // Arama: ad → hizmet/uzmanlık → tanıtım → adres sırasıyla; kartta neden listelendiği yazar
+    const kaynaklar: AramaKaynagi[] = kurumSel === 'ozel' ? ['klinik']
+      : kurumSel === 'devlet' ? ['devlet'] : kurumSel === 'universite' ? ['universite']
+      : ['klinik', 'devlet', 'universite'];
+    noStore();
+    const sonuclar = await icerikAra({
+      q: filters.q, kaynaklar, il: filters.il, ilce: filters.ilce, uzmanlik: filters.uzmanlik,
+      ...(kurumSel === 'ozel' ? { tip: filters.tip, dil: filters.dil, minRat: filters.minRat } : {}),
+    });
+    count = sonuclar.length;
+    const start = ((filters.page || 1) - 1) * PAGE_SIZE;
+    // Bu sayfanın kaynakları yalnız klinik ve diş hekimi döndürür (hastane yok)
+    items = (await sonucSatirlari(sonuclar.slice(start, start + PAGE_SIZE))) as typeof items;
+  } else if (kurumSel === 'ozel') {
     const r = await getKlinikler(filters);
     items = (r.data as Klinik[]).map(k => ({ kind: 'klinik' as const, data: k }));
     count = r.count;
@@ -567,8 +507,8 @@ export default async function KliniklerPage(
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {items.map(it => it.kind === 'klinik'
-            ? <KlinikCard key={`k-${it.data.id}`} klinik={puansiz(it.data as Klinik)} />
-            : <DoktorCard key={`d-${it.data.id}`} doktor={puansiz(it.data as Doktor)} />)}
+            ? <KlinikCard key={`k-${it.data.id}`} klinik={puansiz(it.data as Klinik)} neden={it.neden} />
+            : <DoktorCard key={`d-${it.data.id}`} doktor={puansiz(it.data as Doktor)} neden={it.neden} />)}
         </div>
       )}
     </ListingLayout>

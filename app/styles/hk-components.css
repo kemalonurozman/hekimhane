@@ -162,6 +162,10 @@ a.hk-spec:hover .hk-spec__chev { color:var(--brand); }
 .hk-doctor__head { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
 .hk-doctor__name { margin:0; font-family:var(--font-display); font-size:18px; line-height:24px; font-weight:600; letter-spacing:-.01em; }
 .hk-doctor__tags { display:flex; flex-wrap:wrap; gap:6px; }
+/* Aramada neden listelendiği: "Hizmetler: İmplant" / "Tanıtımında geçiyor: …" (en çok 2 satır) */
+.hk-doctor__neden { display:flex; align-items:flex-start; gap:6px; font-size:13px; line-height:18px; color:var(--ink-secondary); min-width:0; }
+.hk-doctor__neden svg { flex-shrink:0; margin-top:2px; color:var(--ink-tertiary); }
+.hk-doctor__neden span { min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 .hk-doctor__meta { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); font-size:14px; line-height:20px; color:var(--ink-secondary); }
 .hk-doctor__meta > span { display:inline-flex; align-items:center; gap:6px; }
 .hk-doctor__meta .hk-icon { color:var(--ink-tertiary); }
