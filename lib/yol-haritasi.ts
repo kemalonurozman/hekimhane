@@ -250,6 +250,11 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
 /* ───────────────────────── YAPILANLAR ─────────────────────────
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
+  // ── Aralık 2026
+  { tarih: '2026-12-03', alan: 'Blog', baslik: 'Blogda duyuru: 28 günde 666 bin gösterim', maddeler: [
+    'Blogda yeni bir haber yazısı var: Hekimhane son 28 günde Google aramalarında 666 bin kez görüntülendi, 22,9 bin ziyaret aldı (gösterim yüzde 204, tıklama yüzde 152 arttı). Yazı rakamların ne anlama geldiğini ve bu dönemde sitede neler değiştiğini anlatıyor.',
+    'Rakamlar kendi Google kayıtlarımızdan; başka sitelerle kıyaslama verimiz olmadığı için "en hızlı büyüyen" gibi bir iddia yazılmadı.',
+  ]},
   // ── Kasım 2026
   { tarih: '2026-11-27', alan: 'SEO', baslik: 'Aynı ilçenin iki ayrı adresi tek sayfada birleşti', maddeler: [
     'Bazı kayıtlarda ilçe adı bozuk yazıldığı için (ör. "Pendi̇K", "Yeni̇Mahalle") Pendik ve Yenimahalle için Google\'da iki ayrı sayfa vardı; ziyaretçi ve Google iki adres arasında bölünüyordu. Artık o ilçedeki tüm klinikler tek sayfada, başlık da düzgün yazımla çıkıyor.',

@@ -253,6 +253,57 @@ const DIS_YAZILARI: BlogYazi[] = [
       { tip: 'p', metin: 'İşletmenizi sahiplenmek ve profilinizi oluşturmak için Katıl sayfasından başvurunuzu iletebilir; kısa sürede değerlendirilip panelinize erişim kazanabilirsiniz.' },
     ],
   },
+  {
+    // Rakamlar: Google Search Console, 2026-12-03'te alınan "son 28 gün" özeti
+    // (666 bin gösterim +%204, 22,9 bin tıklama +%152). Başka siteyle kıyas verisi
+    // olmadığı için "en hızlı büyüyen" gibi bir üstünlük iddiası BİLEREK yazılmadı.
+    slug: 'hekimhane-28-gunde-666-bin-gosterim',
+    title: 'Hekimhane 28 Günde 666 Bin Gösterime Ulaştı: Aramalarda Görünürlük Üç Katına Çıktı',
+    summary: 'Hekimhane son 28 günde Google arama sonuçlarında 666 bin kez görüntülendi, 22,9 bin ziyaret aldı. Gösterim yüzde 204, tıklama yüzde 152 arttı. Rakamların ne anlama geldiğini ve bu dönemde neler yaptığımızı anlattık.',
+    category: 'İşletmeler İçin',
+    author: 'Hekimhane Editör',
+    created_at: '2026-12-03',
+    okumaDk: 4,
+    cover_image: '/blog/hekimhane-28-gunde-666-bin-gosterim.svg',
+    cover_alt: 'Hekimhane son 28 gün: 666 bin gösterim ve 22,9 bin tıklamayı gösteren yükselen grafik',
+    views: 0,
+    govde: [
+      { tip: 'p', metin: 'Hekimhane, Aralık 2026 başı itibarıyla son 28 günde Google arama sonuçlarında **666 bin kez** görüntülendi ve bu sonuçlardan **22,9 bin ziyaret** aldı. Bir önceki döneme göre gösterim sayısı yüzde 204, tıklama sayısı yüzde 152 arttı. Kısacası, hekim, klinik, hastane ya da eczane arayanların karşısına üç kat daha sık çıkıyoruz.' },
+      { tip: 'p', metin: 'Bu yazıda rakamları olduğu gibi paylaşıyor, ne anlama geldiklerini ve bu dönemde sitede neler değiştiğini anlatıyoruz.' },
+
+      { tip: 'h', metin: 'Rakamlar ne söylüyor?' },
+      { tip: 'liste', ogeler: [
+        '**Gösterim: 666 bin.** Hekimhane sayfalarının Google arama sonuçlarında kaç kez listelendiğini gösterir. Bir önceki döneme göre yaklaşık üç katına çıktı.',
+        '**Tıklama: 22,9 bin.** Arama sonuçlarından siteye gelen ziyaret sayısıdır. Bir önceki döneme göre yaklaşık iki buçuk katına çıktı.',
+        '**Tıklama oranı: yaklaşık yüzde 3,4.** Her 100 gösterimin 3\'ünden fazlası ziyarete dönüştü.',
+      ] },
+      { tip: 'p', metin: 'Bir not düşelim: gösterim, bir sayfanın arama sonucunda görünmesidir; her gösterim bir ziyaret anlamına gelmez. Bu yüzden iki rakamı ayrı ayrı veriyoruz. Veriler Hekimhane\'nin kendi Google Search Console kayıtlarından alınmıştır ve yalnızca Google aramalarını kapsar.' },
+
+      { tip: 'h', metin: 'Bu dönemde neler yaptık?' },
+      { tip: 'p', metin: 'Büyümenin tek bir nedeni yok; hangi çalışmanın ne kadar katkı verdiğini ayrı ayrı ölçemiyoruz. Ancak son aylarda sitede şunlar değişti:' },
+      { tip: 'liste', ogeler: [
+        '**Sağlık rehberi büyüdü.** Hastalıklar, fizik tedavi ve rehabilitasyon ile dijital diş hekimliği üzerine onlarca yeni yazı yayımlandı. Tamamını [blog sayfasında](/blog) bulabilirsiniz.',
+        '**İl ve ilçe sayfaları toparlandı.** Aynı ilçenin farklı yazımlarla açılmış sayfaları tek adreste birleşti; arayan kişi de Google da artık tek ve doğru sayfaya ulaşıyor.',
+        '**Site içi arama genişledi.** Klinik, hekim ve hastane aramasında artık yalnızca ad değil; sunulan hizmetler, bakılan hastalıklar ve tanıtım yazıları da aranıyor.',
+        '**Profiller zenginleşti.** Hekimlerin baktığı hastalıklar, çalıştığı kurum ve yazdığı makaleler profilde görünüyor.',
+        '**Listeler hızlandı.** Eczane listesinde il ve ilçe filtreleri hızlandı, sayaçlar düzeltildi.',
+      ] },
+
+      { tip: 'h', metin: 'Hastalar için ne anlama geliyor?' },
+      { tip: 'p', metin: 'Daha fazla kişi, sağlık hizmeti ararken Hekimhane\'ye ulaşıyor. Sitede il, ilçe ve uzmanlık alanına göre arama yapabilir, yayınlanmadan önce incelenen hasta yorumlarını okuyabilir ve Hekimhane\'ye katılmış işletmelere çevrimiçi randevu talebi iletebilirsiniz. Ücretli üyelikler arama sonuçlarındaki sırayı etkilemez.' },
+
+      { tip: 'h', metin: 'Hekimler ve klinikler için ne anlama geliyor?' },
+      { tip: 'p', metin: 'Hekimhane sayfaları aramalarda daha sık görünüyor; bu yüzden profilinizdeki bilgilerin doğru ve güncel olması her zamankinden önemli. Profilinizi sahiplenmek, bilgilerinizi güncellemek ve yorumları yanıtlamak ücretsizdir.' },
+      { tip: 'liste', ogeler: [
+        'İşletmeniz listede varsa: [klinik ve hekim listesinde](/klinikler) profilinizi bulun ve "Profili sahiplen" düğmesiyle başvurun.',
+        'Listede yoksa: [Katıl sayfasından](/katil) birkaç dakikada başvurabilirsiniz.',
+      ] },
+      { tip: 'p', metin: 'Buradaki rakamlar sitenin toplamına aittir; tek tek profillerin görünürlüğü ya da hasta sayısı hakkında bir taahhüt değildir.' },
+
+      { tip: 'h', metin: 'Sırada ne var?' },
+      { tip: 'p', metin: 'Sağlık rehberini yeni konularla genişletmeyi, profil ve liste sayfalarını iyileştirmeyi sürdürüyoruz. Görüş ve önerilerinizi [iletişim sayfasından](/iletisim) bize yazabilirsiniz.' },
+    ],
+  },
 ];
 
 const TUM_YAZILAR: BlogYazi[] = [...DIS_YAZILARI, ...FTR_YAZILARI, ...SAGLIK_YAZILARI, ...DIJITAL_YAZILARI];

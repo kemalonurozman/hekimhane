@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Hekimhane son 28 gün: 666 bin gösterim ve 22,9 bin tıklamayı gösteren yükselen grafik">
+  <defs>
+    <linearGradient id="h666_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B3A69"/><stop offset="1" stop-color="#12294B"/></linearGradient>
+    <linearGradient id="h666_gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C99A34"/><stop offset="1" stop-color="#E8C56A"/></linearGradient>
+    <linearGradient id="h666_alan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8C56A" stop-opacity="0.34"/><stop offset="1" stop-color="#E8C56A" stop-opacity="0"/></linearGradient>
+    <radialGradient id="h666_glow" cx="0.78" cy="0.42" r="0.6"><stop offset="0" stop-color="#2A4E82" stop-opacity="0.85"/><stop offset="1" stop-color="#12294B" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#h666_bg)"/>
+  <rect width="1200" height="675" fill="url(#h666_glow)"/>
+  <circle cx="1090" cy="600" r="210" fill="#fff" opacity="0.03"/>
+  <circle cx="120" cy="620" r="170" fill="#fff" opacity="0.025"/>
+
+  <!-- grafik -->
+  <g stroke="#9DB4D6" stroke-width="1" opacity="0.16">
+    <line x1="640" y1="230" x2="1130" y2="230"/>
+    <line x1="640" y1="320" x2="1130" y2="320"/>
+    <line x1="640" y1="410" x2="1130" y2="410"/>
+    <line x1="640" y1="500" x2="1130" y2="500"/>
+  </g>
+  <line x1="640" y1="560" x2="1130" y2="560" stroke="#9DB4D6" stroke-width="1.5" opacity="0.35"/>
+  <path d="M640 512 L681 506 L722 514 L763 500 L804 503 L845 492 L886 440 L927 432 L968 436 L1009 372 L1050 356 L1091 362 L1130 268 L1130 560 L640 560 Z" fill="url(#h666_alan)"/>
+  <path d="M640 512 L681 506 L722 514 L763 500 L804 503 L845 492 L886 440 L927 432 L968 436 L1009 372 L1050 356 L1091 362 L1130 268" fill="none" stroke="url(#h666_gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1130" cy="268" r="22" fill="#E8C56A" opacity="0.18"/>
+  <circle cx="1130" cy="268" r="10" fill="#E8C56A"/>
+  <circle cx="1130" cy="268" r="4" fill="#12294B"/>
+
+  <!-- metin -->
+  <g font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+    <text x="72" y="238" font-size="19" font-weight="600" fill="#9DB4D6" letter-spacing="3">SON 28 GÜN · GOOGLE ARAMA</text>
+    <text x="68" y="380" font-size="148" font-weight="600" fill="#fff" letter-spacing="-3">666 bin</text>
+    <text x="72" y="436" font-size="38" font-weight="500" fill="#C7D2E4">gösterim</text>
+
+    <g transform="translate(72 476)">
+      <rect width="196" height="50" rx="25" fill="#E8C56A" opacity="0.16"/>
+      <path d="M30 34 L30 17 M22 24 L30 16 L38 24" fill="none" stroke="#E8C56A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="52" y="33" font-size="23" font-weight="600" fill="#E8C56A">%204 artış</text>
+    </g>
+
+    <text x="72" y="592" font-size="25" font-weight="500" fill="#C7D2E4">22,9 bin tıklama <tspan font-weight="600" fill="#E8C56A">· %152 artış</tspan></text>
+  </g>
+
+  <g transform="translate(72 60)" font-family="system-ui,-apple-system,Segoe UI,Arial,sans-serif">
+    <rect width="34" height="34" rx="9" fill="#fff"/><rect x="8" y="9" width="5" height="16" rx="2" fill="#1B3A69"/><rect x="21" y="9" width="5" height="16" rx="2" fill="#1B3A69"/><rect x="8" y="15" width="18" height="4.6" rx="2" fill="#D4A843"/>
+    <text x="46" y="16" font-size="15.5" font-weight="700" fill="#fff" letter-spacing="0.3">hekimhane</text>
+    <text x="46" y="31" font-size="10" font-weight="600" fill="#9DB4D6" letter-spacing="1.4">DUYURU</text>
+  </g>
+</svg>
