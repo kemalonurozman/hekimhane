@@ -35,6 +35,7 @@ import { SIRKET } from '@/lib/sirket';
 import { AYDINLATMA_YOL, UYUM_SURE } from '@/lib/uyum';
 import { BOOKING_MADDELERI, RET_SATIRI } from '@/lib/kaldirma-sablonlari';
 import { epostaRetVar } from '@/lib/kaldirma-eposta';
+import { sayfaOnbelleginiSil } from '@/lib/onbellek';
 
 const ADMIN_EMAIL = 'kemalonurozman@gmail.com';
 const SITE = 'https://www.hekimhane.com.tr';
@@ -65,11 +66,11 @@ async function isletmeGuncelle(admin: SupabaseClient, tip: string, id: string, p
   const tablo = SAHIPLIK_TABLO[tip];
   if (!tablo) return false;
   const { error } = await (admin as any).from(tablo).update(patch).eq('id', id);
-  if (!error) { onbellekTazele(); return true; }
+  if (!error) { onbellekTazele(); await sayfaOnbelleginiSil(); return true; }
   // duraklat_at kolonu yoksa yalnız gizli'yi dene (2026-10-26 migration'ı çalışmamış)
   if ('duraklat_at' in patch && /duraklat_at/.test(error.message || '') && 'gizli' in patch) {
     const { error: e2 } = await (admin as any).from(tablo).update({ gizli: patch.gizli }).eq('id', id);
-    if (!e2) { onbellekTazele(); return true; }
+    if (!e2) { onbellekTazele(); await sayfaOnbelleginiSil(); return true; }
   }
   if (!tabloYok(error.message)) console.error('isletmeGuncelle:', error.message);
   return false;
@@ -403,6 +404,7 @@ export async function profilGeriYukle(admin: SupabaseClient, kaldirilanId: strin
   await db.from('kaldirilan_profiller').update({ geri_yuklendi_at: new Date().toISOString() }).eq('id', k.id);
   if (k.talep_id) await db.from('profil_kaldirma_talepleri').update({ status: 'reddedildi', karar_notu: 'Profil geri yüklendi.', karar_at: new Date().toISOString() }).eq('id', k.talep_id);
   onbellekTazele();
+  await sayfaOnbelleginiSil();
   return { ok: true, mesaj: `Profil geri yüklendi (${y.yorumlar?.length || 0} yorum, ${y.claims?.length || 0} sahiplik kaydı${y.kartlar?.length ? `, ${y.kartlar.length} HekimKart` : ''}).${uyarilar.length ? ' Uyarı: ' + uyarilar.join('; ') : ''}` };
 }
 

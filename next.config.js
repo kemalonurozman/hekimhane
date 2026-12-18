@@ -47,6 +47,7 @@ const nextConfig = {
         ],
         headers: [
           { key: 'Vercel-CDN-Cache-Control', value: 'max-age=300, stale-while-revalidate=3600' },
+          { key: 'Vercel-Cache-Tag', value: 'sayfa' },  // yazma işlemleri hepsini anında siler (lib/onbellek.ts)
         ],
       },
     ];

@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, type NextRequest, type NextFetchEvent } from 'next/server';
 import { DEMO_KULLANICI_ID, DEMO_METIN, demoYazmaKapali } from '@/lib/demo';
 import { onarilmisSlug } from '@/lib/slug-onarim';
+import { sayfaOnbelleginiSil, sayfayiDegistirenIstekMi } from '@/lib/onbellek';
 
 // Erişim token'ındaki kullanıcı kimliği (imza burada DOĞRULANMAZ). Yalnız deneme
 // hesabını ENGELLEMEK için kullanılır: token'la oynanırsa rotadaki getUser()
@@ -54,9 +55,17 @@ function ilIlceYonlendir(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, 301);
 }
 
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const yon = ilIlceYonlendir(request);
   if (yon) return yon;
+
+  // Herkese açık bir sayfayı değiştiren yazma (profil, kart, yorum yanıtı, makale…): 5 dakikalık CDN
+  // sayfa önbelleğini sil (lib/onbellek.ts). Middleware route'u bekleyemez; kayıttan sonra düşsün diye
+  // 3 sn ve 12 sn sonra iki kez siler (yavaş route'lar, AI).
+  if (sayfayiDegistirenIstekMi(request.nextUrl.pathname, request.method, request.headers.get('cookie') || '', request.headers.has('stripe-signature'))) {
+    const sonra = (ms: number) => new Promise<void>(r => setTimeout(r, ms)).then(() => sayfaOnbelleginiSil()).then(() => undefined);
+    event.waitUntil(sonra(3000).then(() => sonra(9000)));
+  }
 
   let response = NextResponse.next({ request: { headers: request.headers } });
 
