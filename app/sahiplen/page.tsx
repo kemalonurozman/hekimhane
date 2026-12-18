@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.hekimhane.com.tr/sahiplen' },
   title: 'İşletmenizi Sahiplenin',
   description: 'Hekimhane\'deki işletmenizi sahiplenerek profilinizi yönetin, bilgilerinizi güncelleyin.',
+  // Form sayfası: robots.txt'te de kapalı; botlar her profil için ayrı ayrı açıyordu (Ara 2026).
+  robots: { index: false, follow: false },
 };
 
 const TYPE_LABELS: Record<string, string> = {

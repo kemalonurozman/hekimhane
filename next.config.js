@@ -32,6 +32,23 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      {
+        // Herkese açık sayfalar için CDN önbelleği (Ara 2026 maliyet düşürme). Profil ve liste
+        // sayfaları force-dynamic + noStore: önbelleksiz her bot/ziyaretçi isteği sayfayı baştan
+        // üretiyordu. Vercel CDN her adresin bir kopyasını 5 dk tutar, sonra en çok 1 saat bayat
+        // sunarken arkada bir kez yeniler: düzenlemeler ~5 dk içinde görünür.
+        // Önbelleğe girmez: girişli ziyaretçi (Supabase auth çerezi), RSC/prefetch istekleri,
+        // formlar, panel, admin, API ve ?onizleme=1 önizlemeleri.
+        source: '/:path((?!(?:api|admin|panel|giris|sifre-yenile|hesap-aktivasyon|deneme-hesabi|hatali-bilgi|profil-kaldir|sahiplen|bilgileri-duzelt|karsilastir|degerlendir|embed|ozvelo|abonelik-iptali|makale-yayinla|_next)(?:/|$)).*)',
+        missing: [
+          { type: 'header', key: 'rsc' },
+          { type: 'header', key: 'cookie', value: '.*auth-token.*' },
+          { type: 'query', key: 'onizleme' },
+        ],
+        headers: [
+          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=300, stale-while-revalidate=3600' },
+        ],
+      },
     ];
   },
   async rewrites() {
