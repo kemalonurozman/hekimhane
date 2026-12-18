@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sayfaOnbelleginiSil } from '@/lib/onbellek';
 import { sahipEpostasi } from '@/lib/yonetici';
 import { sahiplenilmisMi, SAHIPLIK_TABLO } from '@/lib/sahiplik';
 import { createClient } from '@supabase/supabase-js';
@@ -277,6 +278,7 @@ export async function POST(req: NextRequest) {
     const { error } = await (admin as any).from('randevu_talepleri').insert(insertKayit);
 
     if (!error) {
+      if (slot) await sayfaOnbelleginiSil();   // the slot is now taken on the cached profile page
       if (deneme) return NextResponse.json({ ok: true, deneme: true });
       if (bultenIzni) await addToEmailList(admin, kayit);
       await sendRandevuBildirimleri(admin, { ...kayit, randevu_slot: slot || null });

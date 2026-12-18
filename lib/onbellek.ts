@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────
 //  CDN page cache purge (18.12.2026). Public pages carry the cache tag `sayfa`
-//  (next.config.js → Vercel-Cache-Tag) and are kept for 5 minutes. When a profile, card,
+//  (next.config.js → Vercel-Cache-Tag) and are kept for 1 day. When a profile, card,
 //  review or article changes — or a profile is hidden/removed — every cached page is
 //  dropped at once, so the next visitor gets a freshly rendered page instead of the old one.
 //  Uses the Vercel request context (same thing @vercel/functions' dangerouslyDeleteByTag
@@ -29,7 +29,7 @@ export async function sayfaOnbelleginiSil(): Promise<boolean> {
 }
 
 /** Writes that change what a public page shows (profile, card, review replies, articles, premium). */
-const DEGISTIREN_API = /^\/api\/(admin\/(claim-action|delete-entity|kaldirma|makale|premium-action|sahiplik|toggle-contact|update-entity|yorum-action|demo|kurum-talepleri)|panel\/(delete-claim|makale|release-claim|reply-yorum|update-entity|upload-photo|yonetici|ozvelo|kurum-talebi)|kart|stripe\/webhook)(\/|$)/;
+const DEGISTIREN_API = /^\/api\/(admin\/(talepler|claim-action|delete-entity|kaldirma|makale|premium-action|sahiplik|toggle-contact|update-entity|yorum-action|demo|kurum-talepleri)|panel\/(randevu-talepleri|randevu-ekle|delete-claim|makale|release-claim|reply-yorum|update-entity|upload-photo|yonetici|ozvelo|kurum-talebi)|kart|stripe\/webhook)(\/|$)/;
 
 /**
  * True for a write that should drop the page cache. Only signed-in requests (Supabase auth

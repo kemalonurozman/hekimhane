@@ -35,8 +35,9 @@ const nextConfig = {
       {
         // Herkese açık sayfalar için CDN önbelleği (Ara 2026 maliyet düşürme). Profil ve liste
         // sayfaları force-dynamic + noStore: önbelleksiz her bot/ziyaretçi isteği sayfayı baştan
-        // üretiyordu. Vercel CDN her adresin bir kopyasını 5 dk tutar, sonra en çok 1 saat bayat
-        // sunarken arkada bir kez yeniler: düzenlemeler ~5 dk içinde görünür.
+        // üretiyordu. Vercel CDN her adresin bir kopyasını 1 gün tutar, sonra bir kez bayat sunarken
+        // arkada yeniler. Düzenleme, randevu, kaldırma ve gece senkronu önbelleği anında siler
+        // (etiket sayfa, lib/onbellek.ts).
         // Önbelleğe girmez: girişli ziyaretçi (Supabase auth çerezi), RSC/prefetch istekleri,
         // formlar, panel, admin, API ve ?onizleme=1 önizlemeleri.
         source: '/:path((?!(?:api|admin|panel|giris|sifre-yenile|hesap-aktivasyon|deneme-hesabi|hatali-bilgi|profil-kaldir|sahiplen|bilgileri-duzelt|karsilastir|degerlendir|embed|ozvelo|abonelik-iptali|makale-yayinla|_next)(?:/|$)).*)',
@@ -46,7 +47,7 @@ const nextConfig = {
           { type: 'query', key: 'onizleme' },
         ],
         headers: [
-          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=300, stale-while-revalidate=3600' },
+          { key: 'Vercel-CDN-Cache-Control', value: 'max-age=86400, stale-while-revalidate=86400' },
           { key: 'Vercel-Cache-Tag', value: 'sayfa' },  // yazma işlemleri hepsini anında siler (lib/onbellek.ts)
         ],
       },

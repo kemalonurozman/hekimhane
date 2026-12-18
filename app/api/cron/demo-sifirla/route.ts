@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sayfaOnbelleginiSil } from '@/lib/onbellek';
 import { demoIstemcisi, demoDurumu, demoSifirla } from '@/lib/demo-sunucu';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,9 @@ export async function GET(request: NextRequest) {
   try {
     const db = demoIstemcisi();
     if (!(await demoDurumu(db)).kurulu) return NextResponse.json({ ok: true, atlandi: 'kurulu değil' });
-    return NextResponse.json(await demoSifirla(db));
+    const sonuc = await demoSifirla(db);
+    await sayfaOnbelleginiSil();   // synced/reset data shows on the cached pages
+    return NextResponse.json(sonuc);
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message }, { status: 500 });
   }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sayfaOnbelleginiSil } from '@/lib/onbellek';
 import { disKimlikCoz, imzaDogrula, ozveloAcik } from '@/lib/ozvelo/ayar';
 import { baglantiOku, ozveloIstemcisi, TABLO, tabloYok } from '@/lib/ozvelo/senkron';
 
@@ -93,6 +94,7 @@ export async function POST(request: NextRequest) {
     }
     if (error || !yeni) { await olayiGeriAl(); return NextResponse.json({ error: 'Randevu talebi kaydedilemedi' }, { status: 500 }); }
     await db.from('ozvelo_olaylari').update({ randevu_talep_id: String(yeni.id) }).eq('olay_id', olayId);
+    await sayfaOnbelleginiSil();   // booked slots on the cached profile page
     return NextResponse.json({ ok: true, randevu_talep_id: String(yeni.id) });
   }
 
@@ -106,5 +108,6 @@ export async function POST(request: NextRequest) {
   const { error } = await db.from('randevu_talepleri').update({ status: yeniDurum })
     .eq('id', ilk.randevu_talep_id).eq('entity_id', dk.id).neq('status', 'silindi');
   if (error) { await olayiGeriAl(); return NextResponse.json({ error: 'Durum güncellenemedi' }, { status: 500 }); }
+  await sayfaOnbelleginiSil();   // a cancelled/declined request frees its slot
   return NextResponse.json({ ok: true });
 }

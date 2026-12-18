@@ -59,7 +59,7 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const yon = ilIlceYonlendir(request);
   if (yon) return yon;
 
-  // Herkese açık bir sayfayı değiştiren yazma (profil, kart, yorum yanıtı, makale…): 5 dakikalık CDN
+  // Herkese açık bir sayfayı değiştiren yazma (profil, kart, yorum yanıtı, makale…): 1 günlük CDN
   // sayfa önbelleğini sil (lib/onbellek.ts). Middleware route'u bekleyemez; kayıttan sonra düşsün diye
   // 3 sn ve 12 sn sonra iki kez siler (yavaş route'lar, AI).
   if (sayfayiDegistirenIstekMi(request.nextUrl.pathname, request.method, request.headers.get('cookie') || '', request.headers.has('stripe-signature'))) {

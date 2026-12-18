@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sayfaOnbelleginiSil } from '@/lib/onbellek';
 import { ozveloIstemcisi, topluEsitle } from '@/lib/ozvelo/senkron';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,9 @@ export async function GET(request: NextRequest) {
   }
   try {
     const tam = request.nextUrl.searchParams.get('tam') !== '0';
-    return NextResponse.json({ ok: true, ...(await topluEsitle(ozveloIstemcisi(), { tam })) });
+    const sonuc = await topluEsitle(ozveloIstemcisi(), { tam });
+    await sayfaOnbelleginiSil();   // synced/reset data shows on the cached pages
+    return NextResponse.json({ ok: true, ...sonuc });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message }, { status: 500 });
   }
