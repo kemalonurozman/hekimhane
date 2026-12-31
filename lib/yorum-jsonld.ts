@@ -19,13 +19,10 @@ export interface YorumPuanli {
   rating: number;
 }
 
-/** Profil hero'sundaki puan: küçük örneklemde 4,2'ye doğru yumuşatılmış ortalama. */
+/** Profildeki puan: gösterilen yorumların gerçek ortalaması (tek ondalık). Yorum yoksa 0. */
 export function yorumOrtalama(reviews: YorumPuanli[]): number {
-  const C = 4.2, m = 8;
-  if (!reviews.length) return C;
-  const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
-  const w = (m * C + reviews.length * avg) / (m + reviews.length);
-  return +w.toFixed(1);
+  if (!reviews.length) return 0;
+  return +(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1);
 }
 
 interface YorumGirdi {

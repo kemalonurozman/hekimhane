@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
+import { guvenliYol } from '@/lib/guvenli-yol';
 
 function adminClient() {
   return createClient(
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   const redirect   = searchParams.get('redirect') ?? '/panel';
   const next       = searchParams.get('next');        // Supabase'in kendi next parametresi
 
-  const redirectTarget = next || (redirect.startsWith('/') ? redirect : '/panel');
+  const redirectTarget = guvenliYol(next, guvenliYol(redirect));
   const redirectUrl    = `${origin}${redirectTarget}`;
   const response       = NextResponse.redirect(redirectUrl);
 

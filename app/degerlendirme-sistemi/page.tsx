@@ -28,8 +28,8 @@ const FAYDALAR: { baslik: string; metin: string; gorsel: React.ReactNode }[] = [
     gorsel: <MiniAd />,
   },
   {
-    baslik: 'Tek yorum puanı savurmaz',
-    metin: 'Dengeli ortalama sayesinde tek bir 5 yıldız ya da tek bir kötü niyetli 1 yıldız, bir işletmeyi uçlara taşıyamaz.',
+    baslik: 'Puan, gerçek ortalamadır',
+    metin: 'Profildeki puan, yayındaki tüm yıldızların ortalamasıdır. Yanında kaç yoruma dayandığı da yazar.',
     gorsel: <MiniOlcek />,
   },
   {
@@ -84,14 +84,14 @@ const MODERASYON: { ikon: HkIkonAdi; baslik: string; metin: string }[] = [
   { ikon: 'review', baslik: 'Silme ve değiştirme yok', metin: 'İşletme yorumu silemez veya değiştiremez; yalnızca yanıt verebilir.' },
 ];
 
-// İlk üç soru eski sayfanın FAQ JSON-LD'sinden aynen korunmuştur.
+// İkinci ve üçüncü soru eski sayfanın FAQ JSON-LD'sinden aynen korunmuştur.
 const SSS: { s: string; c: string }[] = [
-  { s: 'Puanlar neden 4.2 civarında başlıyor?', c: 'Hekimhane dengeli (Bayesian) bir ortalama kullanır. Her profil, 4.2 gibi nötr bir başlangıç puanından başlar; böylece tek bir 5 yıldız bir işletmeyi anında 5.0 yapamaz, tek bir kötü niyetli 1 yıldız da bir işletmeyi yerin dibine sokamaz. Gerçek yorumlar biriktikçe puan, o işletmenin gerçek ortalamasına doğru kayar. Yorum sayısı arttıkça başlangıç değerinin etkisi azalır.' },
+  { s: 'Puan nasıl hesaplanıyor?', c: 'Profildeki puan, o işletmeye bırakılan ve yayında olan tüm yıldızların ortalamasıdır. Örneğin beş yorumun beşi de 5 yıldızsa puan 5.0 görünür. Yanında yorum sayısı da yazar; az yorumlu profillerde tek bir yorum puanı belirgin biçimde değiştirebilir.' },
   { s: 'Yorumlar gerçek hastalardan mı geliyor?', c: 'Evet. Değerlendirmeler ziyaretçiler ve hastalar tarafından bırakılır. Yorum bırakırken ad-soyad istenir; bu bilgi sayfada gizlenir, yalnızca değerlendirilen hekim/işletme doğrulama için tam adı görebilir.' },
   { s: 'Yorumumdaki adım herkese görünür mü?', c: 'Hayır. Adınız sayfada tam ve açık gösterilmez (ör. "Elif K."). Tam adınızı yalnızca değerlendirdiğiniz hekim görür; bu, yorumun gerçek bir hastadan geldiğinin doğrulanması içindir.' },
   { s: '“Onaylı hasta” rozeti ne anlama geliyor?', c: 'Bu rozet, yorumu yazan kişinin Hekimhane üzerinden randevu aldığını ve randevusunun tamamlandığını gösterir. Onaylı yorum, randevu tamamlandıktan sonra hastaya iletilen kişiye özel, tek kullanımlık bir bağlantıyla yazılır.' },
   { s: 'İşletme yorumumu silebilir mi?', c: 'Hayır. İşletme sahibi yorumu silemez veya değiştiremez; yalnızca yanıt verebilir. Uygunsuz bulduğu bir yorumu şikâyet edebilir; son kararı yalnızca Hekimhane moderasyon ekibi verir (gizle / kaldır / reddet).' },
-  { s: '“Başlangıç puanı” etiketi ne demek?', c: 'Henüz yorumu olmayan profillerde görünen puan, gerçek bir topluluk puanı değil, adil bir başlangıç noktasıdır ve “başlangıç puanı” olarak etiketlenir.' },
+  { s: 'Yorumu olmayan profilde neden puan yok?', c: 'Puan yalnızca gerçek yorumlardan hesaplanır. Henüz yorumu olmayan profillerde puan yerine “Henüz değerlendirme yok” yazar.' },
   { s: 'Nasıl değerlendirme bırakırım?', c: 'Ziyaret ettiğiniz kliniğin, hekimin veya eczanenin Hekimhane profiline gidin; “Deneyiminizi paylaşın” bölümünden yıldız verip yorumunuzu yazın.' },
 ];
 
@@ -130,7 +130,7 @@ export default function DegerlendirmeSistemiPage() {
 
       <OzBant
         baslik="Güvenilir yorumlar, adil puanlar"
-        alt="Değerlendirmeler gerçek kişilerden gelir, gizliliğiniz korunur ve tek bir yorum bir işletmenin puanını haksız yere değiştiremez."
+        alt="Değerlendirmeler gerçek kişilerden gelir, gizliliğiniz korunur ve puan yayındaki yorumların gerçek ortalamasını gösterir."
         kartlar={FAYDALAR}
         cta={{ ad: 'Bilgi isteyin', href: '#basvuru' }}
       />
@@ -155,39 +155,24 @@ export default function DegerlendirmeSistemiPage() {
       <section id="puan" className="vt-bolum" style={{ background: '#fff', scrollMarginTop: 64 }}>
         <div className="container">
           <p className="vt-ustyazi">Puan hesabı</p>
-          <h2 className="vt-h2">Puanlar neden 4.2 civarında başlıyor?</h2>
+          <h2 className="vt-h2">Puan nasıl hesaplanır?</h2>
           <div className="oz-panel">
             <div className="oz-ikili">
               <div>
                 <p style={P}>
-                  Hekimhane’de puanlar <strong>dengeli (Bayesian) ortalama</strong> ile hesaplanır. Her profil, henüz yorumu
-                  yokken <strong>4.2 gibi nötr bir başlangıç puanından</strong> başlar. Bunun nedeni basit: tek bir
-                  değerlendirmenin bir işletmeyi haksız yere uçlara savurmasını engellemek.
+                  Profildeki puan, o işletmeye bırakılan ve yayında olan <strong>tüm yıldızların ortalamasıdır</strong>.
+                  Beş yorumun beşi de 5 yıldızsa puan 5.0 görünür; başka bir hesap ya da düzeltme uygulanmaz.
                 </p>
                 <p style={P}>
-                  Yani bir tane 5 yıldız bir kliniği anında 5.0 yapmaz; aynı şekilde tek bir kötü niyetli 1 yıldız da bir
-                  işletmeyi yerin dibine sokamaz. Puan, ortada gerçek bir topluluk görüşü oluşana kadar dengeli, ortada bir
-                  noktadan başlar.
+                  Puanın yanında her zaman <strong>yorum sayısı</strong> yer alır. Az yorumlu bir profilde tek bir yorum puanı
+                  belirgin biçimde değiştirebilir; bu yüzden puana yorum sayısıyla birlikte bakmanızı öneririz.
                 </p>
                 <p style={{ ...P, margin: 0 }}>
-                  Gerçek yorumlar biriktikçe puan, o işletmenin gerçek ortalamasına doğru kayar ve başlangıç değerinin etkisi
-                  giderek azalır. Yorumu olmayan profillerde bu değer <strong>“başlangıç puanı”</strong> olarak etiketlenir —
-                  gerçek bir topluluk puanı değil, adil bir başlangıç noktasıdır.
+                  Henüz yorumu olmayan profillerde puan gösterilmez; “Henüz değerlendirme yok” yazar.
                 </p>
               </div>
               <PuanOlcegi />
             </div>
-          </div>
-          <div className="oz-panel" style={{ marginTop: 18 }}>
-            <h3 style={{ margin: '0 0 12px', fontFamily: 'var(--font-display)', fontSize: 'clamp(22px, 2.4vw, 28px)', fontWeight: 600, letterSpacing: '-.015em', color: '#0E1A2C' }}>
-              Puan nasıl hesaplanır?
-            </h3>
-            <p style={P}>
-              Profildeki puan, o işletmeye bırakılan tüm yıldızların ortalamasıdır. Listelerdeki sıralamada, tek bir yorumun
-              bir işletmeyi haksız yere en üste taşımaması için dengeli bir ortalama kullanılır — yani 1 tane 5 yıldız,
-              200 yorumlu bir kliniğin önüne geçmez.
-            </p>
-            <p style={{ ...P, margin: 0 }}>Yorum sayısı arttıkça puan, gerçek ortalamayı daha net yansıtır.</p>
           </div>
         </div>
       </section>
@@ -267,7 +252,7 @@ function Sahne() {
         <strong style={{ fontFamily: 'var(--font-display)', fontSize: 26, letterSpacing: '-.015em', color: '#0E1A2C' }}>4,8</strong>
         <div>
           <Yildizlar n={5} boyut={13} />
-          <small style={{ display: 'block', fontSize: 12, color: '#586273' }}>Dengeli ortalama</small>
+          <small style={{ display: 'block', fontSize: 12, color: '#586273' }}>24 yorumun ortalaması</small>
         </div>
       </div>
     </OzSahne>
@@ -315,7 +300,7 @@ function MiniOlcek() {
         <i style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '80%', borderRadius: 5, background: 'linear-gradient(90deg, #0D7C79, #5FD6CE)' }} />
         <span style={{ position: 'absolute', left: '80%', top: '50%', width: 18, height: 18, marginLeft: -9, marginTop: -9, borderRadius: '50%', background: '#12294D', boxShadow: '0 0 0 3px #fff' }} />
       </div>
-      <div style={{ marginTop: 12, textAlign: 'center', fontSize: 12, fontWeight: 600, color: '#12294D' }}>Başlangıç puanı 4.2</div>
+      <div style={{ marginTop: 12, textAlign: 'center', fontSize: 12, fontWeight: 600, color: '#12294D' }}>Yıldızların ortalaması</div>
     </div>
   );
 }
@@ -340,9 +325,9 @@ function PuanOlcegi() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 26 }}>
         {[
-          { b: 'Yorum yok', m: '4.2 başlangıç puanı — nötr, ortada bir nokta' },
-          { b: 'Tek yorum', m: 'Puan uçlara savrulmaz, dengede kalır' },
-          { b: 'Yorumlar biriktikçe', m: 'Gerçek ortalamaya doğru kayar' },
+          { b: 'Yorum yok', m: 'Puan gösterilmez' },
+          { b: 'İlk yorumlar', m: 'Puan, verilen yıldızların ortalamasıdır' },
+          { b: 'Yorumlar biriktikçe', m: 'Ortalama daha çok deneyimi yansıtır' },
         ].map((x, i) => (
           <div key={x.b} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px', borderRadius: 14, background: '#fff', boxShadow: 'inset 0 0 0 1px #E6E8EC' }}>
             <span style={{ display: 'grid', placeItems: 'center', width: 26, height: 26, borderRadius: 8, background: i === 2 ? '#0D7C79' : '#12294D', color: '#DEC283', fontSize: 13, fontWeight: 600, flex: 'none' }}>{i + 1}</span>

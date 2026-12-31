@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   keywords: ['yapay zeka randevu asistanı', 'klinik telefon asistanı', 'muayenehane sanal sekreter', 'otomatik randevu', 'hekimhane booking', 'ozvelo'],
   alternates: { canonical: URL_ },
   openGraph: {
-    title: 'Hekimhane Booking — Bir daha asla bir çağrıyı kaçırmayın',
+    title: 'Hekimhane Booking — Çağrılarınızı dijital asistanınız yanıtlasın',
     description: 'Çağrılarınızı ve mesajlarınızı yanıtlayan, randevuları 7/24 planlayan yapay zekâ asistanı. Ozvelo.com ortaklığıyla. Hemen başvurun.',
     url: URL_,
     type: 'website',
@@ -121,8 +121,8 @@ export default function BookingPage() {
       <OzHero
         rozet="Yeni"
         urun="Hekimhane | Booking · Şimdi kullanımda"
-        baslik={['Bir daha asla bir çağrıyı ya da', 'randevuyu kaçırmayın']}
-        govde="Hekimhane Booking, tüm çağrılarınızı yanıtlayan ve randevuları 7/24 planlayan bir yapay zekâ asistanıdır. Telefonunuzda ve web sitenizde, mesai saatleri dışında da hastalarınıza cevap verir."
+        baslik={['Tüm çağrılarınızı ve randevularınızı', 'dijital asistanınız yönetsin']}
+        govde="Hiçbir randevuyu kaçırmayın. Yapay zekâ destekli Hekimhane Booking, telefonunuzda ve web sitenizde tüm çağrıları 7/24 yanıtlar, randevuları planlar; mesai saatleri dışında da hastalarınıza cevap verir."
         birincil={{ ad: 'Hemen başvurun', href: '#basvuru' }}
         ikincil={{ ad: 'Demo talep edin', href: '#demo' }}
         sahne={<Sahne />}

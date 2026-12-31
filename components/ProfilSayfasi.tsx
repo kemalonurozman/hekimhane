@@ -169,7 +169,6 @@ function Stars({ rat, size = 13 }: { rat: number; size?: number }) {
 }
 
 /** Puan hesabı lib/yorum-jsonld.ts'te — JSON-LD aggregateRating ile aynı değer. */
-const bayesian = yorumOrtalama;
 
 /** YouTube/Vimeo URL veya iframe embed kodu → embed src'e dönüştürür */
 /**
@@ -1284,7 +1283,7 @@ export default function ProfilSayfasi(props: ProfilProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, entityType, claimed]);
 
-  const avg     = bayesian(yorumlar);
+  const avg     = yorumOrtalama(yorumlar);
   const counts  = [0,0,0,0,0];
   yorumlar.forEach(r => { if (r.rating >= 1 && r.rating <= 5) counts[r.rating - 1]++; });
 
@@ -1412,7 +1411,7 @@ export default function ProfilSayfasi(props: ProfilProps) {
         { l: 'Doktor Sayısı', v: docs ? String(docs) : '—' },
         { l: 'Yatak Kapasitesi', v: beds ? String(beds) : '—' },
         { l: 'Kuruluş', v: founded ? String(founded) : '—' },
-        { l: 'Puan', v: yorumlar.length > 0 ? `${avg} / 5` : '—' },
+        { l: 'Puan', v: yorumlar.length > 0 ? `${avg.toFixed(1)} / 5` : '—' },
       ]
     : [
         { l: 'Tür', v: type || '—' },
@@ -1746,7 +1745,7 @@ export default function ProfilSayfasi(props: ProfilProps) {
               </div>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 13, color: hSubSoft }}>
                 {yorumlar.length > 0
-                  ? <span><Stars rat={avg} /> <strong style={{ color: hName, fontSize: 16 }}>{avg}</strong></span>
+                  ? <span><Stars rat={avg} /> <strong style={{ color: hName, fontSize: 16 }}>{avg.toFixed(1)}</strong></span>
                   : <span>Henüz değerlendirme yok</span>}
                 {yorumlar.length > 0 && <span>{yorumlar.length} yorum</span>}
               </div>
@@ -2090,7 +2089,7 @@ export default function ProfilSayfasi(props: ProfilProps) {
                     <div style={{ textAlign: 'center', flexShrink: 0, minWidth: 100 }}>
                       {yorumlar.length > 0 ? (
                         <>
-                          <div style={{ fontFamily: 'var(--font-playfair,serif)', fontSize: 52, fontWeight: 600, color: 'var(--navy)', lineHeight: 1 }}>{avg}</div>
+                          <div style={{ fontFamily: 'var(--font-playfair,serif)', fontSize: 52, fontWeight: 600, color: 'var(--navy)', lineHeight: 1 }}>{avg.toFixed(1)}</div>
                           <div style={{ margin: '6px 0 4px' }}><Stars rat={avg} size={18} /></div>
                           <div style={{ fontSize: 12, color: 'var(--muted)' }}>{yorumlar.length} değerlendirme</div>
                         </>

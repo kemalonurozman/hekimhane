@@ -15,7 +15,7 @@ yönetebilir (claim); ziyaretçiler sehir/ilçe/uzmanlık gibi filtrelerle arama
 - **Stack:** Next.js 14 (App Router) + TypeScript + Supabase
 - **Frontend:** Server Components (default) + Client Components (etkileşim gerektiğinde)
 - **Veritabanı:** Supabase (PostgreSQL) — tüm veri buradan çekiliyor
-- **Auth:** Supabase Auth — şu an yalnızca Google OAuth aktif
+- **Auth:** Supabase Auth — e-posta + şifre; Google, ortam değişkenleri girilince açılır (`docs/google-giris.md`)
 - **Deploy:** `npm run dev` → localhost:3000
 
 ---
@@ -189,7 +189,8 @@ app/page.tsx (async Server Component)
 
 ## Auth & Yetkilendirme
 
-- **Giriş yöntemi:** Yalnızca Google OAuth (`/giris` sayfası)
+- **Giriş yöntemi:** e-posta + şifre ve Google (`/giris`). Google, Supabase'in OAuth yönlendirmesini KULLANMAZ: `/api/auth/google` → Google → `/api/auth/google/callback` → `signInWithIdToken`; böylece Google ekranında supabase.co değil hekimhane.com.tr görünür (`lib/google-giris.ts`, kurulum: `docs/google-giris.md`)
+- **Giriş sonrası adres:** kullanıcıdan gelen `redirect`/`next` her zaman `guvenliYol()` (`lib/guvenli-yol.ts`) ile süzülür
 - **Korumalı rotalar:** `/panel/**` — middleware.ts tarafından yönetilir
 - **Yönlendirme:** Giriş yapılmamışsa `/giris?redirect=/panel/...` adresine yönlendirir
 - **Session yenileme:** `middleware.ts` her request'te `supabase.auth.getSession()` çağırır — yalnız çerez yenileme + `/panel`, `/admin` yönlendirmesi için; yetki kararı vermez
@@ -734,7 +735,7 @@ explicit `as Tip` cast ile düzeltilmiştir — bu sayfalar hatasız çalışır
 - **İade politikası değişmedi:** hatalı/mükerrer tahsilat iade, dönem ortası iptalde kısmi iade yok. Sözleşmeye **onaylanmamış taahhüt yazma** (14 gün iade, süre garantisi vb. sahibine sorulmadan eklenmez).
 - **E-posta listesi yalnız açık izinle:** `/api/abone` `izin: true` olmadan **400** döner. `AboneWidget` + yeni `FooterBulten` (footer formu eskiden işlevsizdi) izin kutusu ister. Randevu formunda bülten izni **ayrı, isteğe bağlı, varsayılan kapalı** kutu; `randevu-talebi` yalnız `bulten === true` ise listeye ekler (eskiden e-posta bırakan her hasta sessizce ekleniyordu). **Yan etki:** `giris` ve `sahiplen` akışlarındaki sessiz `/api/abone` çağrıları artık 400 alıp atlanıyor → yeni işletme sahipleri listeye otomatik düşmüyor.
 - **Randevu formu:** not alanı yer tutucusu artık sağlık şikâyeti istemiyor; onay metni açık rıza olarak yeniden yazıldı.
-- **Üstünlük ve puan:** karşılaştırma sayfasındaki "En iyi" rozeti ve yeşil vurgu kaldırıldı. Profilde yorum yokken 4,2 "başlangıç puanı" **gösterilmez** ("Henüz değerlendirme yok"); sıralamadaki Bayesian hesap aynen duruyor.
+- **Üstünlük ve puan:** karşılaştırma sayfasındaki "En iyi" rozeti ve yeşil vurgu kaldırıldı. Profilde yorum yokken 4,2 "başlangıç puanı" **gösterilmez** ("Henüz değerlendirme yok"); **31.12.2026'dan beri puan her yerde gerçek ortalama** (`yorumOrtalama`): 4,2'ye yumuşatma kaldırıldı.
 - **Sohbet balonu:** `components/SohbetBalonu.tsx` — Ozvelo (`ozvelo.com/widget.js`, `lazyOnload`). `/admin`, `/panel`, `/embed`, giriş ve aktivasyon sayfalarında yüklenmez. Yalnız yerel depo kullanır (çerez yok); çerez politikasında "kullandığınızda çalışan hizmetler" altında açıklandı, onaya bağlanmadı.
 - **Bilerek yapılmadı (sahibinin kararı):** ücretli öne çıkarmanın (Pro sıralaması) "reklam/sponsorlu" diye etiketlenmesi.
 - **Yerel önizleme:** 3000 portu başka projede olabiliyor → `.claude/launch.json`'da `hekimhane-3100` yapılandırması var.

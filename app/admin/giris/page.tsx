@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { guvenliYol } from '@/lib/guvenli-yol';
 import { createSupabaseBrowser } from '@/lib/supabase-browser';
 
 function GoogleIcon() {
@@ -33,21 +34,16 @@ function EyeIcon({ open }: { open: boolean }) {
 function AdminGirisContent() {
   const router      = useRouter();
   const searchParams = useSearchParams();
-  const redirect    = searchParams.get('redirect') || '/admin';
+  const redirect    = guvenliYol(searchParams.get('redirect'), '/admin');
 
   const [email,    setEmail]    = useState('');
   const [password, setPassword] = useState('');
   const [showPw,   setShowPw]   = useState(false);
   const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState('');
+  const [error,    setError]    = useState(searchParams.get('error') ? 'Google ile giriş tamamlanamadı. Lütfen tekrar deneyin.' : '');
 
-  async function handleGoogleGiris() {
-    const supabase   = createSupabaseBrowser();
-    const callbackUrl = `${window.location.origin}/api/auth/callback?redirect=${encodeURIComponent(redirect)}`;
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: callbackUrl, queryParams: { access_type: 'offline', prompt: 'consent' } },
-    });
+  function handleGoogleGiris() {
+    window.location.href = `/api/auth/google?redirect=${encodeURIComponent(redirect)}`;
   }
 
   async function handlePasswordGiris(e: React.FormEvent) {
@@ -130,7 +126,8 @@ function AdminGirisContent() {
           <h1 style={{ fontSize: 20, fontWeight: 600, color: 'white', marginBottom: 6, letterSpacing: '-0.3px', textAlign: 'center' }}>Güvenli Giriş</h1>
           <p style={{ fontSize: 13, color: 'rgba(255,255,255,.4)', marginBottom: 24, textAlign: 'center' }}>Yönetim paneline giriş yapın</p>
 
-          {/* Google */}
+          {/* Google — istemci kimliği tanımlı değilse gösterilmez */}
+          {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <>
           <button onClick={handleGoogleGiris} style={{ width: '100%', padding: '12px 20px', borderRadius: 12, border: '1px solid rgba(255,255,255,.15)', background: 'rgba(255,255,255,.06)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, fontSize: 13, fontWeight: 600, color: 'white', fontFamily: 'inherit', transition: 'all .15s' }}
             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,.1)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,.06)'; }}>
@@ -143,6 +140,7 @@ function AdminGirisContent() {
             <span style={{ fontSize: 11, color: 'rgba(255,255,255,.3)', fontWeight: 500 }}>veya şifre ile</span>
             <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,.08)' }} />
           </div>
+          </>}
 
           {/* Şifre formu */}
           <form onSubmit={handlePasswordGiris} style={{ textAlign: 'left' }}>

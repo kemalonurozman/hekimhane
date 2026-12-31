@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { createSupabaseBrowser } from '@/lib/supabase-browser';
+import { guvenliYol } from '@/lib/guvenli-yol';
 import { LogoMark } from '@/components/Logo';
 
 /* ── SVG ikonlar ─────────────────────────────────────────── */
@@ -78,7 +79,7 @@ function GoogleIcon() {
 function GirisContent() {
   const router       = useRouter();
   const searchParams = useSearchParams();
-  const redirect     = searchParams.get('redirect') || '/panel';
+  const redirect     = guvenliYol(searchParams.get('redirect'));
   const urlError     = searchParams.get('error');
 
   // Mod: 'password' | 'signup' (magic link kaldırıldı — SMTP gerektirir)
@@ -114,17 +115,9 @@ function GirisContent() {
     } catch {}
   }
 
-  /* Google OAuth */
-  async function handleGoogleGiris() {
-    const supabase = createSupabaseBrowser();
-    const callbackUrl = `${window.location.origin}/api/auth/callback?redirect=${encodeURIComponent(redirect)}`;
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: callbackUrl,
-        queryParams: { access_type: 'offline', prompt: 'consent' },
-      },
-    });
+  /* Google — kendi adresimizden (lib/google-giris.ts) */
+  function handleGoogleGiris() {
+    window.location.href = `/api/auth/google?redirect=${encodeURIComponent(redirect)}`;
   }
 
   /* Magic Link */
@@ -429,6 +422,20 @@ function GirisContent() {
               ))}
             </div>
 
+            {/* Google — istemci kimliği tanımlı değilse düğme hiç gösterilmez */}
+            {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && mod !== 'reset' && (
+              <>
+                <button type="button" onClick={handleGoogleGiris} style={{ ...btn, minHeight: 48, fontFamily: 'inherit' }}>
+                  <GoogleIcon /> Google ile devam et
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0' }}>
+                  <span style={{ flex: 1, height: 1, background: '#EDEDF0' }} />
+                  <span style={{ fontSize: 12, color: '#6E6E73' }}>veya e-posta ile</span>
+                  <span style={{ flex: 1, height: 1, background: '#EDEDF0' }} />
+                </div>
+              </>
+            )}
+
             {/* Form */}
             {/* Şifre sıfırlama modu — açıklama veya "gönderildi" onayı */}
             {mod === 'reset' && (
@@ -588,7 +595,7 @@ function GirisContent() {
             <p style={{ fontSize: 11, color: 'var(--muted)', marginTop: 20, lineHeight: 1.7 }}>
               Devam ederek{' '}
               <a href="/gizlilik" style={{ color: 'var(--navy)' }}>Gizlilik Politikası</a>{'\''}nı ve{' '}
-              <a href="/kosullar" style={{ color: 'var(--navy)' }}>Kullanım Koşulları</a>{'\''}nı
+              <a href="/kullanim" style={{ color: 'var(--navy)' }}>Kullanım Koşulları</a>{'\''}nı
               kabul etmiş olursunuz.
             </p>
           </>
