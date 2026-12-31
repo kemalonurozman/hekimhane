@@ -250,6 +250,14 @@ export const YAPILACAKLAR: YapilacakGrup[] = [
 /* ───────────────────────── YAPILANLAR ─────────────────────────
    En yeni en üstte. Aynı güne birden çok kayıt girebilir. */
 export const YAPILANLAR: Guncelleme[] = [
+  {
+    tarih: '2026-12-31', alan: 'Admin', baslik: 'Yönetim paneli girişi yenilendi',
+    maddeler: [
+      'Üstteki ikinci logo kalktı; soldaki "Hekimhane Yönetim" sayfanın en üstüne çıktı ve siteye dönüş bağlantısı oldu. Üst menü sola yaklaştı.',
+      'Genel Bakış artık önce sizi bekleyen işleri, sonra son 30 günü ve son hareketleri gösteriyor. Booking ve ücretsiz görüşme başvuruları da menüde sayılıyor.',
+      'Siteden panele geçince ekranda kalan sohbet balonu artık gizleniyor. Deneme kliniğinin örnek kayıtları son 30 gün ve son hareketlere karışmıyor.',
+    ],
+  },
   // ── Aralık 2026
   { tarih: '2026-12-03', alan: 'Blog', baslik: 'Blogda duyuru: 28 günde 666 bin gösterim', maddeler: [
     'Blogda yeni bir haber yazısı var: Hekimhane son 28 günde Google aramalarında 666 bin kez görüntülendi, 22,9 bin ziyaret aldı (gösterim yüzde 204, tıklama yüzde 152 arttı). Yazı rakamların ne anlama geldiğini ve bu dönemde sitede neler değiştiğini anlatıyor.',

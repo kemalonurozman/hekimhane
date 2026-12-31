@@ -127,7 +127,7 @@ function MegaMenu({ menu, open, onToggle, innerRef, active }: {
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .18s', opacity: .6 }}><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (
-        <div style={{ position: 'absolute', top: 'calc(100% + 10px)', width: menu.genislik,
+        <div className="nav-acilir" style={{ position: 'absolute', top: 'calc(100% + 10px)', width: menu.genislik,
           // İlk menü düğmeden sola yaslanır, diğerleri düğmenin ortasına — 961px'te de ekrandan taşmaz
           ...(menu.id === 'bul' ? { left: 0 } : { left: '50%', transform: 'translateX(-50%)' }), maxWidth: 'calc(100vw - 32px)', background: '#fff', borderRadius: 18, boxShadow: '0 18px 50px rgba(20,30,50,.16)', border: '1px solid #ECECEC', overflow: 'hidden', zIndex: 300 }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${menu.sutunlar.length}, minmax(0, 1fr))`, gap: 4, padding: 10 }}>
@@ -383,7 +383,7 @@ export default function Navbar() {
         }}>
 
           {/* ── Logo ─────────────────────────────────────────────────── */}
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+          <Link href="/" className="nav-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
             <HkLogoAnim size={34} />
           </Link>
 
@@ -423,7 +423,7 @@ export default function Navbar() {
           </div>
 
           {/* ── Right section: Auth + Hamburger ──────────────────────── */}
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="nav-sag" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {/* Onaylı işletmesi olan kullanıcıya hesap düğmesinin hemen yanında belirgin kısayol */}
             {!authLoading && user && sahipOlunan.length > 0 && (
               <Link href={duzenleHref} className="nav-user-desktop" title={buSayfa ? 'Bu işletmenin profilini düzenle' : 'İşletme profilini düzenle'}
@@ -879,6 +879,17 @@ export default function Navbar() {
           .nav-cta-desktop   { display: none !important; }
           .nav-user-desktop  { display: none !important; }
           .hamburger-btn     { display: flex !important; }
+        }
+        /* Yönetim paneli (/admin): kenar çubuğu sayfanın tepesinden başlar ve logoyu taşır →
+           üst çubuk onun sağına çekilir, kendi logosu gizlenir, menü içerikle aynı hizadan başlar.
+           236px = kenar çubuğu genişliği (app/admin/page.tsx). */
+        @media (min-width: 768px) {
+          body:has(.adm-kenar) .site-nav { left: 236px !important; }
+          body:has(.adm-kenar) .site-nav > .container { max-width: none; padding: 0 40px; }
+          body:has(.adm-kenar) .nav-logo { display: none !important; }
+          body:has(.adm-kenar) .nav-links-desktop { margin-left: -11px; }
+          body:has(.adm-kenar) .nav-sag { margin-left: auto; }
+          body:has(.adm-kenar) .nav-acilir { left: 0 !important; transform: none !important; }
         }
         /* Ensure hamburger is hidden on desktop */
         @media (min-width: 961px) {

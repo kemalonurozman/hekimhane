@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { createSupabaseBrowser } from '@/lib/supabase-browser';
 import type { User } from '@supabase/supabase-js';
 import BookingTab from './BookingTab';
@@ -14,59 +15,15 @@ import PazarlamaTab from './PazarlamaTab';
 import MukerrerPenceresi, { type MukerrerDurumu } from './MukerrerPenceresi';
 import type { MukerrerKarar } from '@/lib/mukerrer-isletme';
 import { C } from './tema';
+import { Ic, IC } from './ikon';
+import GenelBakisTab, { type Stats } from './GenelBakisTab';
 import { LogoMark } from '@/components/Logo';
 
 const ADMIN_EMAIL = 'kemalonurozman@gmail.com';
 
 /* ═══════════════════════════════════════════════
-   Renk & İkon sistemi
-═══════════════════════════════════════════════ */
-
-function Ic({ d, size = 16 }: { d: string; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} />
-    </svg>
-  );
-}
-
-const IC = {
-  dash:    'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10',
-  claims:  'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2 M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2 M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 M9 12h6 M9 16h4',
-  klinik:  'M7 7C7 4.5 8.5 2.5 10 2.5Q11 4 12 5Q13 4 14 2.5C15.5 2.5 17 4.5 17 7C17 8.5 16.5 10 16 11.5C15.5 13 15.5 16 16 18.5C16.5 21 16 22 14.5 22C13.5 22 13 20.5 12.5 19L12 17L11.5 19C11 20.5 10.5 22 9.5 22C8 22 7.5 21 8 18.5C8.5 16 8.5 13 8 11.5C7.5 10 7 8.5 7 7Z',
-  hastane: 'M3 21h18 M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16 M9 21v-6h6v6 M12 8v4 M10 10h4',
-  doktor:  'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11A4 4 0 1 0 12 3a4 4 0 0 0 0 8z',
-  eczane:  'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-8 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
-  blog:    'M12 20h9 M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z',
-  users:   'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75 M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
-  check:   'M20 6 9 17l-5-5',
-  x:       'M18 6 6 18 M6 6l12 12',
-  eye:     'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 9A3 3 0 1 0 12 15a3 3 0 0 0 0-6z',
-  logout:  'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9',
-  refresh: 'M23 4v6h-6 M1 20v-6h6 M3.51 9a9 9 0 0 1 14.85-3.36L23 10 M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
-  link:    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
-  search:  'M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
-  clock:   'M12 22A10 10 0 1 0 12 2a10 10 0 0 0 0 20z M12 6v6l4 2',
-  shield:  'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
-  star:    'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
-  edit:    'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z',
-  toggle:  'M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
-  flag:    'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z M4 22v-7',
-  mail:    'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 6l-10 7L2 6',
-  yol:     'M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7 M9 20l6-3 M9 20V7 M15 17l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4 M15 17V4 M15 4 9 7',
-};
-
-/* ═══════════════════════════════════════════════
    Tipler
 ═══════════════════════════════════════════════ */
-interface Stats {
-  entities: { klinik: number; hastane: number; doktor: number; eczane: number; klinikClaimed: number; hastaneClaimed: number };
-  claims: { pending: number; approved: number; rejected: number; total: number };
-  recentClaims: Claim[];
-  randevuPending?: number;
-}
-
 interface Claim {
   id: string;
   entity_type: string;
@@ -192,109 +149,6 @@ const SIDEBAR_GROUPS: { title: string | null; items: { key: string; label: strin
 ];
 
 type TabKey = 'dashboard' | 'yolharitasi' | 'pazarlama' | 'booking' | 'deneme' | 'claims' | 'cekim' | 'yorumlar' | 'sikayetler' | 'kaldirma' | 'kurum' | 'emailler' | 'premium' | 'klinikler' | 'hastaneler' | 'doktorlar' | 'eczaneler' | 'blog' | 'kullanici' | 'sistem' | 'geocode';
-
-/* ═══════════════════════════════════════════════
-   DASHBOARD SEKMESİ
-═══════════════════════════════════════════════ */
-function DashboardTab({ stats, onTabChange }: { stats: Stats | null; onTabChange: (t: TabKey) => void }) {
-  const bugun = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
-
-  if (!stats) return (
-    <div style={{ padding: '80px 0', textAlign: 'center', color: C.muted, fontSize: 14 }}>İstatistikler yükleniyor…</div>
-  );
-
-  const statCards = [
-    { label: 'Klinik',   value: stats.entities.klinik,  sub: `${stats.entities.klinikClaimed.toLocaleString('tr-TR')} sahiplenilmiş`,  icon: IC.klinik,  tab: 'klinikler'  as TabKey },
-    { label: 'Hastane',  value: stats.entities.hastane, sub: `${stats.entities.hastaneClaimed.toLocaleString('tr-TR')} sahiplenilmiş`, icon: IC.hastane, tab: 'hastaneler' as TabKey },
-    { label: 'Doktor',   value: stats.entities.doktor,  sub: 'kayıtlı uzman',                                                            icon: IC.doktor,  tab: 'doktorlar'  as TabKey },
-    { label: 'Eczane',   value: stats.entities.eczane,  sub: 'ağdaki eczane',                                                            icon: IC.eczane,  tab: 'eczaneler'  as TabKey },
-  ];
-
-  const claimCards = [
-    { label: 'Bekleyen',   value: stats.claims.pending,  color: C.amber },
-    { label: 'Onaylı',     value: stats.claims.approved, color: C.green },
-    { label: 'Reddedilen', value: stats.claims.rejected, color: C.red   },
-    { label: 'Toplam',     value: stats.claims.total,    color: C.navy  },
-  ];
-
-  const bolum: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: C.muted, marginBottom: 10 };
-  const kart: React.CSSProperties = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' };
-
-  return (
-    <div style={{ maxWidth: 1120 }}>
-      <header style={{ marginBottom: 30 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, color: C.text, letterSpacing: '-0.4px', margin: 0, lineHeight: 1.15 }}>Genel Bakış</h1>
-        <p style={{ fontSize: 14, color: C.muted, margin: '6px 0 0' }}>{bugun}</p>
-      </header>
-
-      {/* İşletmeler — tek kart, ince çizgilerle bölünmüş dört sütun */}
-      <div style={bolum}>İşletmeler</div>
-      <div style={{ ...kart, marginBottom: 26 }}>
-        <div className="m-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: C.border }}>
-          {statCards.map(s => (
-            <button key={s.label} onClick={() => onTabChange(s.tab)} className="adm-stat"
-              style={{ background: C.card, padding: '20px 22px 18px', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', gap: 0, transition: 'background .12s' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: C.muted, marginBottom: 14 }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>{s.label}</span>
-                <span style={{ display: 'flex', color: C.dim }}><Ic d={s.icon} size={16} /></span>
-              </div>
-              <div style={{ fontSize: 32, fontWeight: 600, color: C.text, lineHeight: 1, letterSpacing: '-0.5px', fontVariantNumeric: 'tabular-nums' }}>
-                {s.value.toLocaleString('tr-TR')}
-              </div>
-              <div style={{ fontSize: 12.5, color: C.muted, marginTop: 8 }}>{s.sub}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Sahiplenme talepleri — durum rengi yalnız küçük bir nokta */}
-      <div style={bolum}>Sahiplenme Talepleri</div>
-      <div style={{ ...kart, marginBottom: 26 }}>
-        <div className="m-grid-2" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: C.border }}>
-          {claimCards.map(s => (
-            <div key={s.label} style={{ background: C.card, padding: '16px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 13, fontWeight: 600, color: C.muted }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: s.color, flexShrink: 0 }} />{s.label}
-              </div>
-              <div style={{ fontSize: 22, fontWeight: 600, color: C.text, letterSpacing: '-0.25px', fontVariantNumeric: 'tabular-nums' }}>{s.value}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Son başvurular */}
-      {stats.recentClaims.length > 0 && (
-        <>
-          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-            <div style={{ ...bolum, marginBottom: 0 }}>Son Başvurular</div>
-            <button onClick={() => onTabChange('claims')} style={{ fontSize: 13, fontWeight: 600, color: C.navy, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>
-              Tümünü gör →
-            </button>
-          </div>
-          <div style={kart}>
-            {stats.recentClaims.map((c, i) => (
-              <button key={c.id} onClick={() => onTabChange('claims')} className="adm-satir"
-                style={{ width: '100%', padding: '13px 20px', display: 'flex', alignItems: 'center', gap: 14, background: 'transparent', border: 'none', borderBottom: i < stats.recentClaims.length - 1 ? `1px solid ${C.border}` : 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', transition: 'background .12s' }}>
-                <div style={{ width: 34, height: 34, borderRadius: 10, background: C.soft, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.muted, flexShrink: 0 }}>
-                  <Ic d={ENTITY_META[c.entity_type]?.icon || IC.hastane} size={15} />
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {c.entity_name || 'Yeni İşletme'}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>
-                    {c.ad_soyad || c.claimant_name} · {ENTITY_META[c.entity_type]?.label || c.entity_type} · {new Date(c.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}
-                  </div>
-                </div>
-                <StatusBadge status={c.status} />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 /* ═══════════════════════════════════════════════
    TALEPLER SEKMESİ
@@ -1426,7 +1280,7 @@ function EmailListesiTab() {
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: C.muted, gap: 10 }}>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ animation: 'spin .9s linear infinite' }}>
-        <circle cx="10" cy="10" r="8" stroke="${C.border}" strokeWidth="2.5"/>
+        <circle cx="10" cy="10" r="8" stroke={C.border} strokeWidth="2.5"/>
         <path d="M10 2a8 8 0 0 1 8 8" stroke={C.gold} strokeWidth="2.5" strokeLinecap="round"/>
       </svg>
       <span style={{ fontSize: 14 }}>Yükleniyor...</span>
@@ -2450,6 +2304,19 @@ function SikayetlerTab({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+/** Kenar çubuğunun başı: siteye dönen logo. Yüksekliği üst çubukla aynı (64), çizgileri hizalı. */
+function Marka() {
+  return (
+    <Link href="/" title="Siteye dön" style={{ height: 64, flexShrink: 0, padding: '0 20px', display: 'flex', alignItems: 'center', gap: 10, borderBottom: `1px solid ${C.border}`, textDecoration: 'none' }}>
+      <LogoMark size={30} />
+      <span style={{ minWidth: 0 }}>
+        <span style={{ display: 'block', fontWeight: 600, fontSize: 15, color: C.text, letterSpacing: '-0.3px', lineHeight: 1.1 }}>Hekimhane</span>
+        <span style={{ display: 'block', fontSize: 11.5, color: C.muted, marginTop: 3, lineHeight: 1.1 }}>Yönetim</span>
+      </span>
+    </Link>
+  );
+}
+
 export default function AdminPage() {
   const [user,    setUser]    = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -2480,59 +2347,67 @@ export default function AdminPage() {
   const [kurumPending, setKurumPending] = useState(0); // bekleyen kurum talepleri (hekim kurumunu listede bulamadı)
   const [kaldirmaPending, setKaldirmaPending] = useState(0); // karar bekleyen + duraklatılmış kaldırma talepleri
   const [makalePending, setMakalePending] = useState(0);
+  const [bookingPending, setBookingPending] = useState(0); // 'yeni' durumundaki Booking / görüşme başvuruları
+  const [sayimDurumu, setSayimDurumu] = useState<'yukleniyor' | 'hazir' | 'eksik'>('yukleniyor');
 
   const loadMakaleCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/makale', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setMakalePending((data.makaleler || []).filter((m: any) => (m.status || (m.published ? 'published' : 'pending')) === 'pending').length);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   const loadYorumCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/reported-yorumlar?tip=onay', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setYorumPending((data.reviews || []).filter((r: any) => r.report_status === 'onay-bekliyor' || r.report_status === 'onay-belge').length);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   const loadKaldirmaCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/kaldirma', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setKaldirmaPending((data.talepler || []).filter((t: any) => t.status === 'bekliyor' || t.status === 'duraklatildi').length);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   const loadKurumCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/kurum-talepleri', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setKurumPending((data.talepler || []).filter((t: any) => t.durum === 'bekliyor').length);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   const loadYolCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/yol-haritasi?ozet=1', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setYolSizde(data.ozet?.sizde ?? 0);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   const loadReportCount = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/reported-yorumlar', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setReportPending((data.reviews || []).filter((r: any) => r.report_status === 'pending').length);
-    } catch {}
+      return true;
+    } catch { return false; }
   }, []);
 
   useEffect(() => {
@@ -2547,28 +2422,30 @@ export default function AdminPage() {
       setAllowed(isAdmin);
       setLoading(false);
       if (isAdmin) {
-        loadStats();
         loadClaims();
-        loadReportCount();
-        loadYorumCount();
-        loadKaldirmaCount();
-        loadKurumCount();
-        loadMakaleCount();
         loadYolCount();
       }
     });
   }, []);
 
-  async function loadStats() {
+  async function loadStats(): Promise<boolean> {
     try {
       const res = await fetch('/api/admin/stats', { cache: 'no-store' });
-      if (res.ok) {
-        const data: Stats = await res.json();
-        setStats(data);
-        setPendingCount(data.claims.pending);
-        setRandevuPending(data.randevuPending ?? 0);
-      }
-    } catch {}
+      if (!res.ok) return false;
+      const data: Stats = await res.json();
+      setStats(data);
+      setPendingCount(data.claims.pending);
+      setRandevuPending(data.randevuPending ?? 0);
+      setBookingPending(data.bookingPending ?? 0);
+      return true;
+    } catch { return false; }
+  }
+
+  // Genel Bakış'ın tüm sayıları. Biri alınamazsa sayfa bunu söyler ("bekleyen iş yok" demez).
+  async function genelBakisYenile() {
+    setSayimDurumu('yukleniyor');
+    const sonuc = await Promise.all([loadStats(), loadReportCount(), loadYorumCount(), loadKaldirmaCount(), loadKurumCount(), loadMakaleCount()]);
+    setSayimDurumu(sonuc.every(Boolean) ? 'hazir' : 'eksik');
   }
 
   const loadClaims = useCallback(async () => {
@@ -2584,6 +2461,12 @@ export default function AdminPage() {
     }
     setClaimsLoading(false);
   }, []);
+
+  // Genel Bakış her açıldığında (giriş dahil) sayılar taze olsun
+  useEffect(() => {
+    if (tab === 'dashboard' && allowed) genelBakisYenile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, allowed]);
 
   // Talepler sekmesi her açıldığında taze çek (yeni gelen talepler görünsün)
   useEffect(() => {
@@ -2708,11 +2591,13 @@ export default function AdminPage() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: C.bg }}>
+        {/* Boş kenar çubuğu: oturum okunurken üst çubuk yer değiştirmesin */}
+        <aside className="adm-kenar adm-kenar-bos" style={{ position: 'fixed', top: 0, left: 0, bottom: 0, width: 236, background: C.panel, borderRight: `1px solid ${C.border}`, zIndex: 100 }}><Marka /></aside>
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style={{ animation: 'spin .9s linear infinite' }}>
-          <circle cx="16" cy="16" r="13" stroke="${C.border}" strokeWidth="3"/>
+          <circle cx="16" cy="16" r="13" stroke={C.border} strokeWidth="3"/>
           <path d="M16 3a13 13 0 0 1 13 13" stroke={C.gold} strokeWidth="3" strokeLinecap="round"/>
         </svg>
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } } @media (max-width: 767px) { .adm-kenar-bos { display: none; } }`}</style>
       </div>
     );
   }
@@ -2773,19 +2658,13 @@ export default function AdminPage() {
       )}
 
       {/* ── SIDEBAR ── */}
-      <aside style={{ position: 'fixed', top: isMobile ? 112 : 64, left: 0, bottom: 0, width: isMobile ? 264 : 236, background: C.panel, borderRight: `1px solid ${C.border}`, display: isMobile ? (mobileMenuOpen ? 'flex' : 'none') : 'flex', flexDirection: 'column', zIndex: isMobile ? 200 : 100 }}>
+      <aside className="adm-kenar" style={{ position: 'fixed', top: isMobile ? 112 : 0, left: 0, bottom: 0, width: isMobile ? 264 : 236, background: C.panel, borderRight: `1px solid ${C.border}`, display: isMobile ? (mobileMenuOpen ? 'flex' : 'none') : 'flex', flexDirection: 'column', zIndex: isMobile ? 200 : 100 }}>
 
-        {/* Marka */}
-        <div style={{ padding: '22px 20px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <LogoMark size={30} />
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 15, color: C.text, letterSpacing: '-0.3px', lineHeight: 1.1 }}>Hekimhane</div>
-            <div style={{ fontSize: 11.5, color: C.muted, marginTop: 2 }}>Yönetim</div>
-          </div>
-        </div>
+        {/* Marka — masaüstünde sayfanın tek logosu (üst çubuktaki gizlenir); telefonda üst çubuğun logosu yeter */}
+        {!isMobile && <Marka />}
 
         {/* Nav — gruplu */}
-        <nav style={{ flex: 1, padding: '4px 12px 16px', overflowY: 'auto' }}>
+        <nav style={{ flex: 1, padding: '12px 12px 16px', overflowY: 'auto', scrollbarWidth: 'thin', scrollbarColor: '#D5D5DA transparent' }}>
           {SIDEBAR_GROUPS.map((group, gi) => (
             <div key={gi} style={{ marginBottom: gi < SIDEBAR_GROUPS.length - 1 ? 14 : 0 }}>
               {group.title && (
@@ -2801,6 +2680,7 @@ export default function AdminPage() {
                   : item.key === 'yorumlar' ? yorumPending
                   : item.key === 'kaldirma' ? kaldirmaPending
                   : item.key === 'kurum' ? kurumPending
+                  : item.key === 'booking' ? bookingPending
                   : item.key === 'yolharitasi' ? yolSizde
                   : item.key === 'blog' ? makalePending : 0;
                 const badgeColor = item.key === 'cekim' ? C.green : item.key === 'yolharitasi' ? C.navy : (item.key === 'sikayetler' || item.key === 'kaldirma') ? C.red : C.amber;
@@ -2839,7 +2719,10 @@ export default function AdminPage() {
 
       {/* ── MAIN ── */}
       <main style={{ marginLeft: isMobile ? 0 : 236, flex: 1, minWidth: 0, padding: isMobile ? '128px 16px 48px' : '96px 40px 48px', minHeight: '100vh', overflowX: 'auto' }}>
-        {tab === 'dashboard'  && <DashboardTab stats={stats} onTabChange={setTab} />}
+        {tab === 'dashboard'  && (
+          <GenelBakisTab stats={stats} durum={sayimDurumu} onYenile={genelBakisYenile} onTabChange={t => setTab(t as TabKey)}
+            bekleyen={{ claims: pendingCount, booking: bookingPending, cekim: randevuPending, yorumlar: yorumPending, sikayetler: reportPending, kaldirma: kaldirmaPending, kurum: kurumPending, blog: makalePending }} />
+        )}
         {tab === 'yolharitasi' && <YolHaritasiTab />}
         {tab === 'claims'     && <ClaimsTab claims={claims} loading={claimsLoading} onAction={handleClaimAction} actionId={actionId} />}
         {mukerrer && <MukerrerPenceresi durum={mukerrer} mesgul={!!actionId} onSec={mukerrerSec} onKapat={() => setMukerrer(null)} />}
