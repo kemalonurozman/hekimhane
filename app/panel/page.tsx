@@ -34,6 +34,8 @@ import GelistirmeEtiketleri from '@/components/yorum/GelistirmeEtiketleri';
 import YorumToplaKarti from './YorumToplaKarti';
 import ProfilFotoKarti, { type FotoDurum } from './ProfilFotoKarti';
 import KurumSecici from './KurumSecici';
+import SosyalOnizleme from './SosyalOnizleme';
+import { sosyalLink, SOSYAL_ALANLAR } from '@/lib/sosyal-link';
 import { SecimKutusu, Segment, SecenekKartlari, AnahtarSatir, Anahtar, BolumBaslik, Grup } from './FormParcalari';
 
 const ADMIN_EMAIL = 'kemalonurozman@gmail.com';
@@ -5245,23 +5247,27 @@ function EditProfileTab({ approvedClaims, selectedClaim, onSelectClaim, isMobile
               <Grup baslik="Sosyal medya" alt="Pro üyelikte profilinizde görünür.">
                 <div style={{ display:'flex', flexDirection:'column', gap:10, ...(pro?{}:{ opacity:.55, pointerEvents:'none' as const }) }}>
                   {[
-                    { key:'instagram_url', label:'Instagram', placeholder:'https://instagram.com/hesap_adi', color:'#E1306C' },
-                    { key:'facebook_url',  label:'Facebook',  placeholder:'https://facebook.com/sayfa_adi', color:'#1877F2' },
-                    { key:'linkedin_url',  label:'LinkedIn',  placeholder:'https://linkedin.com/in/…', color:'#0A66C2' },
+                    { key:'instagram_url' as const, label:'Instagram', placeholder:'Örn. hesap_adi', color:'#E1306C' },
+                    { key:'facebook_url' as const,  label:'Facebook',  placeholder:'Örn. sayfa_adi', color:'#1877F2' },
+                    { key:'linkedin_url' as const,  label:'LinkedIn',  placeholder: et==='doktor' ? 'linkedin.com/in/…' : 'linkedin.com/company/…', color:'#0A66C2' },
                   ].map(s=>(
-                    <div key={s.key} style={{ display:'flex', alignItems:'center', gap:12 }}>
+                    <div key={s.key} style={{ display:'flex', alignItems:'flex-start', gap:12 }}>
                       <div title={s.label} style={{ width:40, height:40, borderRadius:11, background:s.color, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
                         {s.key==='instagram_url'&&<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>}
                         {s.key==='facebook_url'&&<svg width="17" height="17" viewBox="0 0 24 24" fill="white"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>}
                         {s.key==='linkedin_url'&&<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>}
                       </div>
-                      <input type="url" aria-label={s.label}
+                      <div style={{ flex:1, minWidth:0 }}>
+                      <input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={s.label}
                         value={String((formData as any)[s.key]||'')}
                         placeholder={pro?s.placeholder:'Pro üyelikte açılır'}
-                        style={{...INP, flex:1, minWidth:0, ...(pro?{}:KAPALI_ALAN)}}
+                        style={{...INP, ...(pro?{}:KAPALI_ALAN)}}
                         disabled={!pro}
                         onChange={e=>F(s.key,e.target.value)}
-                        onFocus={onF} onBlur={offF}/>
+                        onFocus={onF}
+                        onBlur={e=>{ offF(e); const u=sosyalLink(SOSYAL_ALANLAR[s.key], e.target.value, et); if(u) F(s.key,u); }}/>
+                      {pro && <SosyalOnizleme platform={SOSYAL_ALANLAR[s.key]} deger={String((formData as any)[s.key]||'')} tur={et} />}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -5915,9 +5921,9 @@ function EditProfileTab({ approvedClaims, selectedClaim, onSelectClaim, isMobile
 
 // KartField: HekimKartTab DIŞINDA tanımlı — her render'da yeniden oluşmaz,
 // focus kaybı olmaz.
-function KartField({ label, value, onChange, placeholder, type = 'text', half = false }: {
+function KartField({ label, value, onChange, placeholder, type = 'text', half = false, sosyal }: {
   label: string; value: string; onChange: (v: string) => void;
-  placeholder?: string; type?: string; half?: boolean;
+  placeholder?: string; type?: string; half?: boolean; sosyal?: 'instagram' | 'facebook';
 }) {
   return (
     <div style={{ display:'flex', flexDirection:'column', gap:5, flex: half ? '1 1 calc(50% - 6px)' : '1 1 100%', minWidth: half ? 140 : 'auto' }}>
@@ -5929,8 +5935,13 @@ function KartField({ label, value, onChange, placeholder, type = 'text', half = 
         placeholder={placeholder}
         style={{ padding:'10px 12px', borderRadius:10, border:`1px solid ${T.border}`, fontSize:13.5, fontFamily:'inherit', color:T.text, outline:'none' }}
         onFocus={e => (e.target.style.borderColor = T.navy)}
-        onBlur={e  => (e.target.style.borderColor = T.border)}
+        onBlur={e  => {
+          e.target.style.borderColor = T.border;
+          const u = sosyal ? sosyalLink(sosyal, e.target.value) : null;
+          if (u) onChange(u);
+        }}
       />
+      {sosyal && <SosyalOnizleme platform={sosyal} deger={value || ''} />}
     </div>
   );
 }
@@ -6256,8 +6267,8 @@ function HekimKartTab({ approvedClaims, profileUrls, user, aktifClaimId }: {
                   <div style={{ display:'flex', flexWrap:'wrap', gap:10, marginBottom:16 }}>
                     <KartField label="Telefon" value={form.tel} onChange={v=>setForm(p=>({...p,tel:v}))} type="tel" placeholder="0532 123 45 67" half />
                     <KartField label="Fotoğraf URL" value={form.photo_url} onChange={v=>setForm(p=>({...p,photo_url:v}))} placeholder="https://…/foto.jpg" half />
-                    <KartField label="Instagram" value={form.instagram_url} onChange={v=>setForm(p=>({...p,instagram_url:v}))} placeholder="https://instagram.com/…" half />
-                    <KartField label="Facebook" value={form.facebook_url} onChange={v=>setForm(p=>({...p,facebook_url:v}))} placeholder="https://facebook.com/…" half />
+                    <KartField label="Instagram" value={form.instagram_url} onChange={v=>setForm(p=>({...p,instagram_url:v}))} placeholder="hesap_adi" half sosyal="instagram" />
+                    <KartField label="Facebook" value={form.facebook_url} onChange={v=>setForm(p=>({...p,facebook_url:v}))} placeholder="sayfa_adi" half sosyal="facebook" />
                   </div>
 
                   {/* Linkler */}

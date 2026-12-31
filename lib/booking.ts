@@ -77,3 +77,16 @@ export const BOOKING_DURUMLAR: { id: string; ad: string; renk: string }[] = [
 
 export const etiketBul = (liste: { id: string; ad: string }[], id: string | null | undefined) =>
   liste.find(x => x.id === id)?.ad || id || '';
+
+/** Telefon → yalnız rakam; Türkiye önekleri (0 / 90 / 0090) atılır. 10–15 hane değilse null. */
+export function telefonRakam(v: unknown): string | null {
+  let d = String(v ?? '').replace(/\D/g, '').replace(/^00/, '');
+  if (d.length === 12 && d.startsWith('90')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d.length >= 10 && d.length <= 15 ? d : null;
+}
+
+/** Hızlı görüşme formu e-posta sormaz; `email` kolonu zorunlu ve benzersiz olduğu için yerine
+ *  "tel:5321234567" yazılır (aynı numara ikinci kez gelirse kayıt güncellenir). E-posta DEĞİLDİR. */
+export const telKayitAnahtari = (rakam: string) => `tel:${rakam}`;
+export const telKaydiMi = (email: string | null | undefined) => !!email && email.startsWith('tel:');

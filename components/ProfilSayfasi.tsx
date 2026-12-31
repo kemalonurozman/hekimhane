@@ -15,6 +15,7 @@ import { ToothGlyph } from '@/components/Logo';
 import HkIcon from '@/components/HkIcon';
 import SafeLogo from '@/components/SafeLogo';
 import { basHarfler } from '@/lib/hk';
+import { sosyalLink } from '@/lib/sosyal-link';
 import { yorumOrtalama } from '@/lib/yorum-jsonld';
 import type { Doktor } from '@/lib/types';
 import type { ProfilMakale } from '@/lib/makale-profil';
@@ -1339,6 +1340,10 @@ export default function ProfilSayfasi(props: ProfilProps) {
         ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([name, adres, ilce, il, 'Türkiye'].filter(Boolean).join(', '))}`
         : '';
   // Web sitesi: http yoksa ekle
+  // Yalnız hesap adı yazılmış olsa bile doğru adrese gider; çözülemeyen değer düğme göstermez
+  const igUrl = sosyalLink('instagram', instagram_url);
+  const fbUrl = sosyalLink('facebook', facebook_url);
+  const liUrl = sosyalLink('linkedin', linkedin_url, entityType);
   const webUrl = website ? (/^https?:\/\//i.test(website) ? website : `https://${website}`) : '';
   const web2Url = website2 ? (/^https?:\/\//i.test(website2) ? website2 : `https://${website2}`) : '';
   // Kurum Bilgisi kartındaki bağlantı etiketi: yalnız alan adı (uzun URL kartı taşırmasın)
@@ -2903,24 +2908,24 @@ export default function ProfilSayfasi(props: ProfilProps) {
               </div>
             )}
             {/* Sosyal hesaplar (Çalışma Saatleri kartından buraya taşındı) */}
-            {(instagram_url || facebook_url || linkedin_url) && (
+            {(igUrl || fbUrl || liUrl) && (
               <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid var(--border)', marginTop: 4 }}>
-                {instagram_url && (
-                  <a href={instagram_url} target="_blank" rel="noopener"
+                {igUrl && (
+                  <a href={igUrl} target="_blank" rel="noopener"
                     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 10, background: 'linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)', color: 'white', textDecoration: 'none', fontSize: 15 }}
                     title="Instagram">
                     <i className="fa-brands fa-instagram" />
                   </a>
                 )}
-                {facebook_url && (
-                  <a href={facebook_url} target="_blank" rel="noopener"
+                {fbUrl && (
+                  <a href={fbUrl} target="_blank" rel="noopener"
                     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 10, background: '#1877F2', color: 'white', textDecoration: 'none', fontSize: 15 }}
                     title="Facebook">
                     <i className="fa-brands fa-facebook-f" />
                   </a>
                 )}
-                {linkedin_url && (
-                  <a href={linkedin_url} target="_blank" rel="noopener"
+                {liUrl && (
+                  <a href={liUrl} target="_blank" rel="noopener"
                     style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: 10, background: '#0A66C2', color: 'white', textDecoration: 'none', fontSize: 15 }}
                     title="LinkedIn">
                     <i className="fa-brands fa-linkedin-in" />

@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { PosterSayfa, posterPdfIndir } from '@/components/yorum/DegerlendirmePosteri';
 import type { KartData, KartYorum } from './page';
 import { maskReviewName } from '@/lib/helpers';
+import { sosyalLink, webLink } from '@/lib/sosyal-link';
 import { GelistirmeSecici, KarakterSayaci, KurallarOnayKutusu } from '@/components/yorum/YorumKurallarOnay';
 import { YORUM_MIN_KARAKTER, YORUM_MAX_KARAKTER } from '@/lib/yorum-kurallari';
 
@@ -117,7 +118,17 @@ function StarRating({ value, onChange }: { value: number; onChange: (n: number) 
 /* ─────────────────────────────────────────────────
    ANA COMPONENT
 ───────────────────────────────────────────────── */
-export default function KartClient({ kart: d, reviews = [] }: { kart: KartData; reviews?: KartYorum[] }) {
+export default function KartClient({ kart, reviews = [] }: { kart: KartData; reviews?: KartYorum[] }) {
+  // Bağlantılar burada düzelir: "@hesap" → tam adres, eksik https:// tamamlanır
+  const d: KartData = {
+    ...kart,
+    instagram_url: sosyalLink('instagram', kart.instagram_url) ?? undefined,
+    facebook_url: sosyalLink('facebook', kart.facebook_url) ?? undefined,
+    linkedin_url: sosyalLink('linkedin', kart.linkedin_url, kart.entity_type) ?? undefined,
+    website_url: webLink(kart.website_url) ?? undefined,
+    maps_url: webLink(kart.maps_url) ?? undefined,
+    rezervasyon_url: webLink(kart.rezervasyon_url) ?? undefined,
+  };
   const [copied,      setCopied]      = useState(false);
   const [ibanCopied,  setIbanCopied]  = useState(false);
   const [pageUrl,     setPageUrl]     = useState('');

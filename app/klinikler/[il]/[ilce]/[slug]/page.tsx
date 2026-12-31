@@ -1,6 +1,7 @@
 import { puansiz } from '@/lib/profil-puani';
 import { profilYayindaDegil } from '@/lib/uyum';
 import type { Metadata } from 'next';
+import { sosyalLink, webLink } from '@/lib/sosyal-link';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
@@ -96,7 +97,7 @@ export default async function KlinikProfilPage({ params }: Props) {
     .replace(/[üÜ]/g,'u').replace(/[öÖ]/g,'o').replace(/[çÇ]/g,'c').replace(/\s+/g,'-');
 
   const canonical = `https://www.hekimhane.com.tr/klinikler/${trFn(k.il||'turkiye')}/${trFn(k.ilce||'merkez')}/${k.slug}`;
-  const sameAs = [k.website, k.instagram_url, k.facebook_url, k.linkedin_url].filter(Boolean) as string[];
+  const sameAs = [webLink(k.website), sosyalLink('instagram', k.instagram_url), sosyalLink('facebook', k.facebook_url), sosyalLink('linkedin', k.linkedin_url, 'klinik')].filter(Boolean) as string[];
 
   const business = {
     '@type': 'Dentist',

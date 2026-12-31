@@ -1,6 +1,7 @@
 import { puansiz } from '@/lib/profil-puani';
 import { profilYayindaDegil } from '@/lib/uyum';
 import type { Metadata } from 'next';
+import { sosyalLink, webLink } from '@/lib/sosyal-link';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
 import { supabase } from '@/lib/supabase';
@@ -74,7 +75,7 @@ export default async function HastaneProfilPage({ params }: Props) {
   if (profilYayindaDegil(h as any)) notFound();   // kaldırma talebi: gizli ya da 48 saat dolup duraklatılmış   // kaldırma talebi alınmış profil
 
   const canonical = `https://www.hekimhane.com.tr/hastaneler/${tr(h.il||'turkiye')}/${tr(h.ilce||'merkez')}/${h.slug}`;
-  const sameAs = [h.website, h.instagram_url, h.facebook_url, h.linkedin_url].filter(Boolean) as string[];
+  const sameAs = [webLink(h.website), sosyalLink('instagram', h.instagram_url), sosyalLink('facebook', h.facebook_url), sosyalLink('linkedin', h.linkedin_url, 'hastane')].filter(Boolean) as string[];
 
   const hospital = {
     '@type': 'Hospital',

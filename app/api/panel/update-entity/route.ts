@@ -4,6 +4,7 @@ import { profilDegisti as ozveloProfilDegisti } from '@/lib/ozvelo/senkron';
 import { createServerClient } from '@supabase/ssr';
 import { panelOturum } from '@/lib/panel-oturum';
 import { yasakIfade } from '@/lib/uyum';
+import { sosyalAlanlariDuzelt } from '@/lib/sosyal-link';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { revalidatePath, revalidateTag } from 'next/cache';
@@ -175,6 +176,9 @@ export async function POST(request: NextRequest) {
         for (const k of PRO_FIELDS) delete safeFields[k];
       }
     }
+    // Sosyal medya: "@hesap" ya da "instagram.com/hesap" → tam adres (lib/sosyal-link.ts)
+    const linkHatasi = sosyalAlanlariDuzelt(safeFields, entityType);
+    if (linkHatasi) return NextResponse.json({ error: linkHatasi }, { status: 400 });
     // Randevu bildirim adresleri: Pro'da en fazla 2, ücretsizde 1 (virgülle saklanır).
     // Hata DÖNÜLMEZ, sessizce normalize edilir: profil formu her kayıtta mevcut
     // değeri de gönderiyor; Pro'su biten işletmenin iki adresi yüzünden her

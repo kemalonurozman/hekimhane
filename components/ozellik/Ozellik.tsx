@@ -62,10 +62,10 @@ export function OzHero({ rozet, urun, baslik, govde, birincil, birincilOzel, iki
           </div>
           <h1 className="vt-h1 oz-h1">{baslik[0]} <em>{baslik[1]}</em></h1>
           <p className="vt-govde">{govde}</p>
-          <div className="oz-cta">
+          {(birincilOzel || birincil || ikincil) && <div className="oz-cta">
             {birincilOzel ?? (birincil && <OzDugme {...birincil} tur="altin" />)}
             {ikincil && <OzDugme {...ikincil} tur="cerceve" />}
-          </div>
+          </div>}
           {alt}
         </div>
         {sahne}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { sosyalLink } from '@/lib/sosyal-link';
 import { profilYayindaDegil } from '@/lib/uyum';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
@@ -59,7 +60,7 @@ export default async function EczaneProfilPage({ params }: Props) {
   if (profilYayindaDegil(e as any)) notFound();   // kaldırma talebi: gizli ya da 48 saat dolup duraklatılmış   // kaldırma talebi alınmış profil
 
   const canonical = `https://www.hekimhane.com.tr/eczaneler/${e.slug}`;
-  const sameAs = [e.instagram_url, e.facebook_url, e.linkedin_url].filter(Boolean) as string[];
+  const sameAs = [sosyalLink('instagram', e.instagram_url), sosyalLink('facebook', e.facebook_url), sosyalLink('linkedin', e.linkedin_url, 'eczane')].filter(Boolean) as string[];
 
   const pharmacy = {
     '@type': 'Pharmacy',

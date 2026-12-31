@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { dogrulanmisOturum } from '@/lib/panel-oturum';
 import { createClient } from '@supabase/supabase-js';
+import { sosyalAlanlariDuzelt } from '@/lib/sosyal-link';
 import { kartSlugify, kartSlugTemel, kisalt, bos, entityKartAlanlari } from '@/lib/hekimkart';
 
 function adminClient() {
@@ -156,6 +157,8 @@ export async function POST(request: NextRequest) {
   for (const key of ALLOWED) {
     if (key in body) fields[key] = body[key] ?? '';
   }
+  const linkHatasi = sosyalAlanlariDuzelt(fields, body.entity_type);
+  if (linkHatasi) return NextResponse.json({ error: linkHatasi }, { status: 400 });
 
   // ── Hangi satır güncellenecek? ────────────────────────────────────────
   // 1) Gövdedeki id  2) aynı işletmenin mevcut kartı (kim oluşturmuş olursa

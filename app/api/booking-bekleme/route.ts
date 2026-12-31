@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { sendEmail, mailShell, satir, satirTel } from '@/lib/email';
 import { ADMIN_EMAIL } from '@/lib/admin-auth';
-import { BOOKING_ROLLER, BOOKING_KANALLAR, BOOKING_HACIM, BOOKING_URUNLER, DANISMANLIK_KONULAR, kanalEtiketi, talepEtiketi, etiketBul } from '@/lib/booking';
+import { BOOKING_ROLLER, BOOKING_KANALLAR, BOOKING_HACIM, BOOKING_URUNLER, DANISMANLIK_KONULAR, kanalEtiketi, talepEtiketi, etiketBul, telefonRakam, telKayitAnahtari } from '@/lib/booking';
 import { IL_LISTE } from '@/lib/tr-il-ilce';
 
 /*
@@ -12,6 +12,7 @@ import { IL_LISTE } from '@/lib/tr-il-ilce';
  * - Tablo henüz yoksa (migration çalışmadıysa) kayıt kaybolmasın diye
  *   admin e-postası yine gider; ziyaretçiye başarı döner.
  * - Bülten kutusu işaretlendiyse e-posta listesine (email_aboneleri) de eklenir.
+ * - `hizli: true` (/ucretsiz-gorusme üst formu): yalnız işletme adı + telefon; e-posta yok → ziyaretçiye mail gitmez.
  * - urun='danismanlik' (/ucretsiz-gorusme): `kanallar` görüşme konularını taşır, talep = telefonla / online görüşme.
  */
 
@@ -27,17 +28,19 @@ export async function POST(req: NextRequest) {
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'Geçersiz istek.' }, { status: 400 }); }
 
-  // Bot tuzakları: gizli alan dolu ya da form 3 sn'den kısa sürede gönderildi → sessizce "tamam"
+  // Bot tuzakları: gizli alan dolu ya da form 3 sn'den (iki alanlı hızlı formda 1 sn'den) kısa sürede gönderildi → sessizce "tamam"
   const sure = Number(body?.t) ? Date.now() - Number(body.t) : 99999;
-  if (body?.website || sure < 3000) return NextResponse.json({ ok: true });
+  const hizli = body?.hizli === true;
+  if (body?.website || sure < (hizli ? 1000 : 3000)) return NextResponse.json({ ok: true });
 
-  const ad = kirp(body?.ad, 60);
-  const soyad = kirp(body?.soyad, 60);
-  const email = kirp(body?.email, 160).toLowerCase();
+  const hizliTel = hizli ? telefonRakam(body?.tel) : null;
+  const ad = hizli ? kirp(body?.kurum_adi, 160) : kirp(body?.ad, 60);
+  const soyad = hizli ? '' : kirp(body?.soyad, 60);
+  const email = hizli ? (hizliTel ? telKayitAnahtari(hizliTel) : '') : kirp(body?.email, 160).toLowerCase();
   const tel = kirp(body?.tel, 30);
-  const rol = kirp(body?.rol, 30);
+  const rol = hizli ? '' : kirp(body?.rol, 30);
   const talep = body?.talep === 'demo' ? 'demo' : 'kurulum';
-  const urun = URUN_IDLER.has(kirp(body?.urun, 30)) ? kirp(body?.urun, 30) : 'booking';
+  const urun = hizli ? 'danismanlik' : URUN_IDLER.has(kirp(body?.urun, 30)) ? kirp(body?.urun, 30) : 'booking';
   const urunAd = etiketBul(BOOKING_URUNLER, urun);
   const kurum_adi = kirp(body?.kurum_adi, 160) || null;
   const il = ILLER.has(kirp(body?.il, 40)) ? kirp(body?.il, 40) : null;
@@ -48,13 +51,18 @@ export async function POST(req: NextRequest) {
     : [];
   const cagri_hacmi = HACIM_IDLER.has(kirp(body?.cagri_hacmi, 20)) ? kirp(body?.cagri_hacmi, 20) : null;
   const mesaj = kirp(body?.mesaj, 800) || null;
-  const bulten = body?.bulten === true;
+  const bulten = !hizli && body?.bulten === true;
 
   if (body?.izin !== true) return NextResponse.json({ error: 'Devam etmek için iletişim onayını işaretleyin.' }, { status: 400 });
+  if (hizli) {
+    if (ad.length < 2) return NextResponse.json({ error: 'İşletmenizin adını yazın.' }, { status: 400 });
+    if (!hizliTel) return NextResponse.json({ error: 'Telefon numaranızı alan koduyla yazın.' }, { status: 400 });
+  } else {
   if (!ad || !soyad) return NextResponse.json({ error: 'Adınızı ve soyadınızı yazın.' }, { status: 400 });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return NextResponse.json({ error: 'Geçerli bir e-posta adresi yazın.' }, { status: 400 });
   if (tel.replace(/\D/g, '').length < 10) return NextResponse.json({ error: 'Geçerli bir telefon numarası yazın.' }, { status: 400 });
   if (!ROL_IDLER.has(rol)) return NextResponse.json({ error: 'Kim olduğunuzu seçin.' }, { status: 400 });
+  }
 
   const kayit = { ad, soyad, email, tel, rol, talep, urun, kurum_adi, il, kanallar, cagri_hacmi, mesaj, bulten };
   const db = supabaseAdmin() as any;
@@ -103,9 +111,9 @@ export async function POST(req: NextRequest) {
     const detay =
       satir('Özellik', urunAd) +
       satir(gorusme ? 'Görüşme biçimi' : 'Talep', talepAd) +
-      satir('Ad Soyad', `${ad} ${soyad}`) +
+      (hizli ? '' : satir('Ad Soyad', `${ad} ${soyad}`)) +
       satirTel('Telefon', tel) +
-      satir('E-posta', email) +
+      (hizli ? '' : satir('E-posta', email)) +
       satir('Kim', etiketBul(BOOKING_ROLLER, rol)) +
       satir('Kurum', kurum_adi) +
       satir('İl', il) +
@@ -118,15 +126,19 @@ export async function POST(req: NextRequest) {
       : `<p style="margin-top:14px;font-size:12px;color:#6E6E73;">Admin panelinde “Booking Başvuruları” sekmesinden takip edebilirsiniz. Başvuranı arayın.</p>`;
     await sendEmail({
       to: ADMIN_EMAIL,
-      subject: gorusme
+      subject: hizli
+        ? `${tekrar ? 'Tekrar istedi — ' : ''}Sizi arayalım talebi: ${ad} — ${tel}`
+        : gorusme
         ? `${tekrar ? 'Güncellendi — ' : ''}Ücretsiz görüşme talebi (${talepAd.toLocaleLowerCase('tr')}): ${ad} ${soyad} — arayın`
         : `${tekrar ? 'Güncellendi — ' : ''}${urunAd} ${talep === 'demo' ? 'demo talebi' : 'başvurusu'}: ${ad} ${soyad} — arayın`,
       html: mailShell(gorusme ? 'Yeni ücretsiz görüşme talebi' : talep === 'demo' ? `Yeni demo talebi — ${urunAd}` : `Yeni başvuru — ${urunAd}`, detay + uyari),
-      replyTo: email,
+      ...(hizli ? {} : { replyTo: email }),
     });
   } catch { /* yok say */ }
 
-  if (!tekrar && gorusme) {
+  if (hizli) {
+    // e-posta adresi yok, onay ekranda gösterilir
+  } else if (!tekrar && gorusme) {
     try {
       const p = (m: string) => `<p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#1c1c1e;">${m}</p>`;
       const konuListe = kanallar.length

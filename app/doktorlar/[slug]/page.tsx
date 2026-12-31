@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { sosyalLink } from '@/lib/sosyal-link';
 import { profilYayindaDegil } from '@/lib/uyum';
 import { notFound } from 'next/navigation';
 import { unstable_noStore as noStore } from 'next/cache';
@@ -100,7 +101,7 @@ export default async function DoktorProfilPage({ params }: Props) {
   const fullName = `${d.ad} ${d.soyad}`.trim();
   const displayLabel = d.unvan ? `${d.unvan} ${fullName}` : fullName;
   const canonical = `https://www.hekimhane.com.tr/doktorlar/${d.slug}`;
-  const sameAs = [d.instagram_url, d.facebook_url, d.linkedin_url].filter(Boolean) as string[];
+  const sameAs = [sosyalLink('instagram', d.instagram_url), sosyalLink('facebook', d.facebook_url), sosyalLink('linkedin', d.linkedin_url, 'doktor')].filter(Boolean) as string[];
 
   const physician = {
     '@type': 'Physician',

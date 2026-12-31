@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import type { HkIkonAdi } from '@/components/HkIcon';
-import { OzSayfa, OzHero, OzSahne, OzSahneBaslik, OzBalonlar, OzOnayKart, OzBant, OzIzgara, OzAdimlar, OzKartlar, OzBasvuru, OzSss, sssJsonLd } from '@/components/ozellik/Ozellik';
+import { OzSayfa, OzHero, OzBant, OzIzgara, OzAdimlar, OzKartlar, OzKapanis, OzSss, sssJsonLd } from '@/components/ozellik/Ozellik';
+import HizliGorusmeFormu from '@/components/ozellik/HizliGorusmeFormu';
 
 // Ücretsiz görüşme ve danışmanlık talebi — hekim ve kliniklere işletmelerini nasıl
-// büyütebileceklerini konuştuğumuz ücretsiz görüşme. Form: OzBasvuru urun='danismanlik'
-// (kayıt booking_bekleme'ye; admin "Booking Başvuruları" sekmesinde "Ücretsiz Görüşme" rozetiyle).
+// büyütebileceklerini konuştuğumuz ücretsiz görüşme. Form en üstte, iki alan: HizliGorusmeFormu
+// (işletme adı + telefon; kayıt booking_bekleme'ye; admin "Booking Başvuruları" sekmesinde "Ücretsiz Görüşme" rozetiyle).
 // Kural: doğrulanamayan sayı/oran ya da sonuç vaadi yazılmaz; görüşmede yalnız Hekimhane'de
 // gerçekten var olan araçlar önerilir (bkz. CLAUDE.md "Vitrin Dili").
 
@@ -13,7 +14,7 @@ const URL_ = 'https://www.hekimhane.com.tr/ucretsiz-gorusme';
 export const metadata: Metadata = {
   title: 'Ücretsiz Görüşme — Muayenehanenizi Birlikte Büyütelim',
   description:
-    'Hekim ve klinikler için ücretsiz görüşme: online görünürlük, randevu, hasta yorumları ve dijital iletişim konusunda muayenehanenize özel öneriler. Yükümlülük yok. Hemen görüşme talep edin.',
+    'Hekim ve klinikler için ücretsiz görüşme: online görünürlük, randevu, hasta yorumları ve dijital iletişim konusunda muayenehanenize özel öneriler. Telefonunuzu bırakın, sizi arayalım.',
   keywords: ['hekim danışmanlık', 'klinik dijital pazarlama', 'muayenehane büyütme', 'doktor online randevu', 'ücretsiz görüşme', 'hekimhane'],
   alternates: { canonical: URL_ },
   openGraph: {
@@ -64,8 +65,8 @@ const KONULAR: { etiket: string; ad: string; ikon: HkIkonAdi; renk: string; madd
 ];
 
 const ADIMLAR = [
-  { baslik: 'Formu doldurun', metin: 'Bir dakikanızı alır. Konuşmak istediğiniz konuları ve görüşme biçimini seçin.' },
-  { baslik: 'Sizi arayalım', metin: 'Ekibimiz sizi arar ve size uygun bir gün ve saat belirler.' },
+  { baslik: 'Numaranızı bırakın', metin: 'Yalnızca işletme adınız ve telefon numaranız yeterli.' },
+  { baslik: 'Sizi arayalım', metin: 'Ekibimiz sizi arar, ayrıntılı bilgiyi telefonda verir.' },
   { baslik: 'Birlikte bakalım', metin: 'Telefonda ya da ekran paylaşarak bugünkü durumunuzu birlikte inceleriz.' },
   { baslik: 'Yol haritanız', metin: 'Size uygun önerileri önem sırasına göre konuşuruz; neyi ne zaman yapacağınız netleşir.' },
 ];
@@ -79,8 +80,8 @@ const KIMLER: { ikon: HkIkonAdi; baslik: string; metin: string }[] = [
 
 const SSS: { s: string; c: string }[] = [
   { s: 'Görüşme gerçekten ücretsiz mi?', c: 'Evet. Görüşme için hiçbir ücret alınmaz ve görüşme sizi hiçbir şey satın almaya yükümlü kılmaz.' },
-  { s: 'Görüşme nasıl yapılıyor?', c: 'Formda seçtiğiniz biçimde: telefonla ya da ekran paylaşarak online. Ekibimiz sizi arar ve size uygun bir saat belirler.' },
-  { s: 'Görüşmede neler konuşuyoruz?', c: 'Hastaların sizi internette nasıl bulduğunu, randevu ve telefon akışınızı, hasta yorumlarını ve sosyal medya mesajlarını konuşuruz. Formda işaretlediğiniz konulara öncelik veririz.' },
+  { s: 'Görüşme nasıl yapılıyor?', c: 'Telefonla. İşletme adınızı ve numaranızı bırakın, ekibimiz sizi arasın. İsterseniz sonrasında ekran paylaşarak online da görüşebiliriz.' },
+  { s: 'Görüşmede neler konuşuyoruz?', c: 'Hastaların sizi internette nasıl bulduğunu, randevu ve telefon akışınızı, hasta yorumlarını ve sosyal medya mesajlarını konuşuruz. Hangi konu sizin için önemliyse oradan başlarız.' },
   { s: 'Hekimhane’de profilim olması gerekiyor mu?', c: 'Hayır. Profiliniz olmasa da görüşme talep edebilirsiniz. İsterseniz görüşmede profilinizi birlikte de oluşturabiliriz.' },
   { s: 'Tıbbi konularda tavsiye veriyor musunuz?', c: 'Hayır. Görüşme yalnız işletmenizin tanıtım, randevu ve iletişim tarafıyla ilgilidir; tıbbi uygulamalarınıza karışmaz.' },
   { s: 'Bilgilerim ne için kullanılıyor?', c: 'Formdaki bilgileriniz yalnız bu görüşmeyi planlamak ve sizinle iletişime geçmek için kullanılır. Ayrıntılar KVKK Aydınlatma Metni’nde yer alır.' },
@@ -105,24 +106,22 @@ export default function UcretsizGorusmePage() {
         rozet="Ücretsiz"
         urun="Hekimler ve klinikler için"
         baslik={['Muayenehanenizi', 'birlikte büyütelim']}
-        govde="Hastalarınızın sizi nasıl bulduğuna, randevu ve iletişim akışınıza birlikte bakalım. Size özel, uygulanabilir önerileri konuşalım. Görüşme ücretsizdir, hiçbir yükümlülüğü yoktur."
-        birincil={{ ad: 'Görüşme talep edin', href: '#basvuru' }}
-        ikincil={{ ad: 'Neler konuşuyoruz?', href: '#konular' }}
-        sahne={<Sahne />}
+        govde="İşletme adınızı ve telefon numaranızı yazın, sizi arayalım."
+        sahne={<HizliGorusmeFormu />}
       />
 
       <OzBant
         baslik="Neden bir görüşme?"
         alt="Hekimliğe odaklanırken işletmenin dijital tarafı çoğu zaman ikinci planda kalır. Kısa bir görüşmeyle nereden başlayacağınızı birlikte netleştirelim."
         kartlar={FAYDALAR}
-        cta={{ ad: 'Görüşme talep edin', href: '#basvuru' }}
+        cta={{ ad: 'Beni arayın', href: '#basvuru' }}
       />
 
       <OzIzgara
         id="konular"
         ustyazi="Görüşmede neler konuşuyoruz?"
         baslik="Hasta sizi aradığı andan randevuya kadar"
-        govde="Formda işaretlediğiniz konulara öncelik veririz. En sık konuştuğumuz başlıklar:"
+        govde="Sizin için önemli olan konudan başlarız. En sık konuştuğumuz başlıklar:"
         ogeler={KONULAR}
       />
 
@@ -135,38 +134,13 @@ export default function UcretsizGorusmePage() {
         ogeler={KIMLER}
       />
 
-      <OzBasvuru
-        urun="danismanlik"
-        baslik="Ücretsiz görüşme talep edin"
-        metin="Formu doldurun; ekibimiz sizi arayıp size uygun bir saat belirlesin. Telefonla ya da online, nasıl isterseniz."
-        vaatler={[
-          { ikon: 'premium', ad: 'Ücretsiz, yükümlülük yok' },
-          { ikon: 'doctor-profile', ad: 'İşletmenize özel öneriler' },
-          { ikon: 'phone', ad: 'Telefonla ya da online' },
-        ]}
-        formEtiket="Ücretsiz"
-        formBaslik="Görüşme talebi"
-        formAciklama="Bilgilerinizi bırakın, sizi arayalım. Konuşmak istediğiniz konuları işaretlerseniz görüşmeye hazırlıklı geliriz."
-      />
-
       <OzSss sorular={SSS} />
+
+      <OzKapanis
+        baslik="Sizi arayalım"
+        metin="İşletme adınız ve telefon numaranız yeterli. Ayrıntılı bilgiyi telefonda verelim."
+        birincil={{ ad: 'Numaramı bırakayım', href: '#basvuru' }}
+      />
     </OzSayfa>
-  );
-}
-
-/* ═══ Çizim — temsili içerik, gerçek kişi yok ═══════════════════════════════ */
-
-function Sahne() {
-  return (
-    <OzSahne ikon="message">
-      <OzSahneBaslik ikon="message" baslik="Ücretsiz görüşme" alt="Online · Ekran paylaşımı" durum="Görüşmede" />
-      <OzBalonlar balonlar={[
-        { kim: 'kisi', metin: 'Akşamları gelen çağrılara yetişemiyoruz, hastalar başka kliniğe gidiyor.' },
-        { kim: 'asistan', metin: 'Online randevuyu açalım; hastalar profilinizden uygun saati kendisi seçsin.' },
-        { kim: 'kisi', metin: 'Yorumlarımız da çok az, nasıl artırabiliriz?' },
-        { kim: 'asistan', metin: 'Muayene sonrası yorum davetiyle başlayalım. Size adım adım göstereyim.' },
-      ]} />
-      <OzOnayKart ust="Yol haritanız hazır" baslik="3 öncelikli adım" alt="Online randevu · Yorum daveti · Profil" />
-    </OzSahne>
   );
 }
